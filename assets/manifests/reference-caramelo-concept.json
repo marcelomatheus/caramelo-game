@@ -1,0 +1,32 @@
+{
+  "id": "reference.caramelo.concept",
+  "status": "reference-only",
+  "source": {
+    "method": "original-procedural",
+    "url": null,
+    "license": "original project material; no third-party inputs; repository license not yet determined",
+    "credit": "Caramelo project"
+  },
+  "render": {
+    "software": "Blender 4.3.2",
+    "engine": "Cycles CPU",
+    "resolution": [
+      1200,
+      600
+    ],
+    "samples": 48,
+    "cost": 0
+  },
+  "files": [
+    {
+      "path": "assets/reference/caramelo-concept.py",
+      "sha256": "a40b1cbc676f41d83b3255b2ddf44d35067a8934501212af97ac9768b2000e23",
+      "bytes": 5749
+    },
+    {
+      "path": "assets/reference/caramelo-concept.jpg",
+      "sha256": "c7952fe4226a0afe41e668a0b33e9aca645daddbfa3fb3af19c698deb8418ff5",
+      "bytes": 42934
+    }
+  ]
+}

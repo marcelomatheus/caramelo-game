@@ -1,0 +1,638 @@
+{
+  "schema": "art-catalog/v1",
+  "description": "Planning-only targets; not approved assets nor verified external licenses.",
+  "meters": true,
+  "forward": "+Z runtime",
+  "assets": [
+    {
+      "id": "character.caramelo.placeholder",
+      "region": "all",
+      "priority": "P0",
+      "dimensions_m": [
+        0.3,
+        0.65,
+        1.27
+      ],
+      "target_triangles": 1000,
+      "target_materials": 3,
+      "collision_proxy": "capsule",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Primitive preview only; prefer dedicated physics collider"
+    },
+    {
+      "id": "character.caramelo",
+      "region": "all",
+      "priority": "P1",
+      "dimensions_m": [
+        0.3,
+        0.65,
+        1.27
+      ],
+      "target_triangles": 12000,
+      "target_materials": 3,
+      "collision_proxy": "capsule",
+      "status": "planned",
+      "source": {
+        "method": "original-modeling-or-approved-generation",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Hero rig; ears asymmetrical, scarf variant after ch02; in-place clips"
+    },
+    {
+      "id": "character.trovao",
+      "region": "vila",
+      "priority": "P1",
+      "dimensions_m": [
+        0.4,
+        0.72,
+        1.35
+      ],
+      "target_triangles": 6500,
+      "target_materials": 2,
+      "collision_proxy": "capsule",
+      "status": "planned",
+      "source": {
+        "method": "original-modeling",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Dog NPC"
+    },
+    {
+      "id": "character.miguel",
+      "region": "vila",
+      "priority": "P1",
+      "dimensions_m": [
+        0.4,
+        1.35,
+        0.35
+      ],
+      "target_triangles": 8000,
+      "target_materials": 3,
+      "collision_proxy": "capsule",
+      "status": "planned",
+      "source": {
+        "method": "original-modeling",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Child companion"
+    },
+    {
+      "id": "character.lourdes",
+      "region": "padaria",
+      "priority": "P1",
+      "dimensions_m": [
+        0.51,
+        1.65,
+        0.39
+      ],
+      "target_triangles": 7000,
+      "target_materials": 3,
+      "collision_proxy": "capsule",
+      "status": "planned",
+      "source": {
+        "method": "original-modeling",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Apron visual"
+    },
+    {
+      "id": "character.junior",
+      "region": "vila",
+      "priority": "P1",
+      "dimensions_m": [
+        0.5,
+        1.75,
+        0.42
+      ],
+      "target_triangles": 7000,
+      "target_materials": 3,
+      "collision_proxy": "capsule",
+      "status": "planned",
+      "source": {
+        "method": "original-modeling",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Helmet distinct generic"
+    },
+    {
+      "id": "character.civil.base",
+      "region": "all",
+      "priority": "P2",
+      "dimensions_m": [
+        0.42,
+        1.72,
+        0.34
+      ],
+      "target_triangles": 5500,
+      "target_materials": 2,
+      "collision_proxy": "capsule",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Shared rig with face/hair variation"
+    },
+    {
+      "id": "world.road.segment",
+      "region": "vila",
+      "priority": "P0",
+      "dimensions_m": [
+        6,
+        0.1,
+        6
+      ],
+      "target_triangles": 100,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "6m width"
+    },
+    {
+      "id": "world.sidewalk.segment",
+      "region": "vila",
+      "priority": "P0",
+      "dimensions_m": [
+        1.5,
+        0.12,
+        6
+      ],
+      "target_triangles": 200,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Clip-safe edges"
+    },
+    {
+      "id": "world.wall.stucco",
+      "region": "vila",
+      "priority": "P0",
+      "dimensions_m": [
+        3,
+        1.6,
+        0.16
+      ],
+      "target_triangles": 200,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Color-only variants"
+    },
+    {
+      "id": "world.house.small",
+      "region": "vila",
+      "priority": "P0",
+      "dimensions_m": [
+        6,
+        4.3,
+        8
+      ],
+      "target_triangles": 3500,
+      "target_materials": 2,
+      "collision_proxy": "box-compose",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Modular facade roof geometry"
+    },
+    {
+      "id": "world.house.door",
+      "region": "vila",
+      "priority": "P0",
+      "dimensions_m": [
+        0.9,
+        2.1,
+        0.1
+      ],
+      "target_triangles": 150,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Door frame highlight"
+    },
+    {
+      "id": "world.house.window",
+      "region": "vila",
+      "priority": "P0",
+      "dimensions_m": [
+        1.2,
+        1,
+        0.1
+      ],
+      "target_triangles": 160,
+      "target_materials": 1,
+      "collision_proxy": "none",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Repeat variations"
+    },
+    {
+      "id": "world.house.gate",
+      "region": "vila",
+      "priority": "P0",
+      "dimensions_m": [
+        2.6,
+        1.8,
+        0.1
+      ],
+      "target_triangles": 400,
+      "target_materials": 2,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Slat pattern"
+    },
+    {
+      "id": "world.padaria.front",
+      "region": "praca",
+      "priority": "P1",
+      "dimensions_m": [
+        5,
+        3.2,
+        3
+      ],
+      "target_triangles": 3000,
+      "target_materials": 2,
+      "collision_proxy": "box-compose",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Sign Pão da Aurora, no logo"
+    },
+    {
+      "id": "world.tree.broadleaf",
+      "region": "all",
+      "priority": "P0",
+      "dimensions_m": [
+        4,
+        5.5,
+        4
+      ],
+      "target_triangles": 900,
+      "target_materials": 2,
+      "collision_proxy": "cylinder",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Layered canopy; LOD"
+    },
+    {
+      "id": "world.bench.wood",
+      "region": "praca",
+      "priority": "P0",
+      "dimensions_m": [
+        1.6,
+        0.9,
+        0.6
+      ],
+      "target_triangles": 300,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Shared atlas"
+    },
+    {
+      "id": "world.lamp.street",
+      "region": "all",
+      "priority": "P0",
+      "dimensions_m": [
+        0.65,
+        4.0,
+        0.65
+      ],
+      "target_triangles": 240,
+      "target_materials": 1,
+      "collision_proxy": "cylinder",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Simple light marker"
+    },
+    {
+      "id": "world.curb.planter",
+      "region": "praca",
+      "priority": "P0",
+      "dimensions_m": [
+        0.8,
+        0.45,
+        0.8
+      ],
+      "target_triangles": 220,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "No small leaves"
+    },
+    {
+      "id": "vehicle.moto.generic",
+      "region": "vila",
+      "priority": "P1",
+      "dimensions_m": [
+        0.65,
+        1.15,
+        2
+      ],
+      "target_triangles": 4200,
+      "target_materials": 2,
+      "collision_proxy": "box-compose",
+      "status": "planned",
+      "source": {
+        "method": "original-modeling-or-licensed",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Unbranded; wheels separate"
+    },
+    {
+      "id": "prop.bread.roll",
+      "region": "padaria",
+      "priority": "P1",
+      "dimensions_m": [
+        0.1,
+        0.08,
+        0.18
+      ],
+      "target_triangles": 200,
+      "target_materials": 1,
+      "collision_proxy": "sphere",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Pocket interaction target"
+    },
+    {
+      "id": "prop.ball.red",
+      "region": "all",
+      "priority": "P1",
+      "dimensions_m": [
+        0.18,
+        0.18,
+        0.18
+      ],
+      "target_triangles": 220,
+      "target_materials": 1,
+      "collision_proxy": "sphere",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Red ball plot clue"
+    },
+    {
+      "id": "prop.bin.street",
+      "region": "vila",
+      "priority": "P1",
+      "dimensions_m": [
+        0.5,
+        0.85,
+        0.5
+      ],
+      "target_triangles": 320,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Readable silhouette"
+    },
+    {
+      "id": "prop.stick",
+      "region": "all",
+      "priority": "P1",
+      "dimensions_m": [
+        0.12,
+        0.06,
+        0.45
+      ],
+      "target_triangles": 100,
+      "target_materials": 1,
+      "collision_proxy": "capsule",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Carryable"
+    },
+    {
+      "id": "world.market.stall",
+      "region": "feira",
+      "priority": "P2",
+      "dimensions_m": [
+        2.8,
+        2.3,
+        1.9
+      ],
+      "target_triangles": 800,
+      "target_materials": 2,
+      "collision_proxy": "box-compose",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Toldo material variation"
+    },
+    {
+      "id": "world.school.gate",
+      "region": "escola",
+      "priority": "P2",
+      "dimensions_m": [
+        5,
+        2.3,
+        0.15
+      ],
+      "target_triangles": 650,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Mural geometric"
+    },
+    {
+      "id": "world.field.goal",
+      "region": "campo",
+      "priority": "P2",
+      "dimensions_m": [
+        5,
+        2.2,
+        1.5
+      ],
+      "target_triangles": 250,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Goal recognizable from dog camera"
+    },
+    {
+      "id": "world.bridge.deck",
+      "region": "corrego",
+      "priority": "P2",
+      "dimensions_m": [
+        6,
+        0.55,
+        9
+      ],
+      "target_triangles": 1400,
+      "target_materials": 2,
+      "collision_proxy": "box-compose",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Simplified rail proxies"
+    },
+    {
+      "id": "world.shelter.hall",
+      "region": "abrigo",
+      "priority": "P2",
+      "dimensions_m": [
+        10,
+        5.2,
+        12
+      ],
+      "target_triangles": 4000,
+      "target_materials": 2,
+      "collision_proxy": "box-compose",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Crowd-friendly hall"
+    },
+    {
+      "id": "prop.water.box",
+      "region": "abrigo",
+      "priority": "P2",
+      "dimensions_m": [
+        0.35,
+        0.25,
+        0.45
+      ],
+      "target_triangles": 150,
+      "target_materials": 1,
+      "collision_proxy": "box",
+      "status": "planned",
+      "source": {
+        "method": "original-procedural",
+        "url": null,
+        "license": null,
+        "credit": null
+      },
+      "notes": "Generic unbranded"
+    }
+  ]
+}
