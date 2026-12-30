@@ -1,0 +1,17 @@
+{
+  "name": "caramelo-game",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "dev": "pnpm --filter @caramelo/game dev",
+    "build": "pnpm --filter @caramelo/game build",
+    "preview": "pnpm --filter @caramelo/game preview",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "oxlint apps/game/src packages/shared/src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {"oxlint":"1.100.0","vitest":"5.1.2","typescript":"7.1.2"}
+}
