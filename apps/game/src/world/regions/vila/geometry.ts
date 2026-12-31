@@ -1,7 +1,6 @@
-// Original reusable static geometry. One mesh per material + shadow tier, not per prop.
+// Original reusable static geometry. Vertex-color batches per spatial cell and shadow tier.
 import * as pc from 'playcanvas';
-type V=[number,number,number];
-type Buffer={positions:number[];normals:number[];indices:number[];material:string;shadow:boolean};
+import { VillageBatches, type V } from './staticBatches';
 const palette:Record<string,string>={
  grass:'#9EAE73',grass2:'#B0BD85',ground:'#C8AB7C',asphalt:'#626773',patch:'#6F747B',curb:'#D4CAB5',sidewalk:'#B6ADA0',joint:'#8F8A80',paint:'#EEE7D5',
  sand:'#E8D3AC',mint:'#ABC3A5',rose:'#D9A193',blue:'#99B6C7',ochre:'#DABD79',trim:'#EEE2C9',roof:'#A66242',ridge:'#86462F',wood:'#815941',woodlight:'#B48760',iron:'#535C61',glass:'#547981',deep:'#454C54',
@@ -11,21 +10,12 @@ function rgb(hex:string):pc.Color {
   return new pc.Color(parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255);
 }
 export class StaticKit {
-  private buffers=new Map<string,Buffer>();
+
+  private batches=new VillageBatches((material)=>{const color=rgb(palette[material]||palette.sand).linear();return [color.r,color.g,color.b]});
   private resources: Array<{destroy():void}>=[];
   constructor(private app:pc.Application,private parent:pc.Entity) {}
-  private buf(material:string,shadow:boolean):Buffer{
-    const key=material+'|'+shadow;let b=this.buffers.get(key);
-    if(!b){b={positions:[],normals:[],indices:[],material,shadow};this.buffers.set(key,b);}
-    return b;
-  }
   private tri(material:string,shadow:boolean,a:V,b:V,c:V):void{
-    const v1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
-    const n=[v1[1]*v2[2]-v1[2]*v2[1],v1[2]*v2[0]-v1[0]*v2[2],v1[0]*v2[1]-v1[1]*v2[0]];
-    const l=Math.hypot(...n);if(l<1e-7)return;
-    const buffer=this.buf(material,shadow),i=buffer.positions.length/3;
-    buffer.positions.push(...a,...b,...c);for(let j=0;j<3;j++)buffer.normals.push(n[0]/l,n[1]/l,n[2]/l);
-    buffer.indices.push(i,i+1,i+2);
+    this.batches.triangle(material,shadow,a,b,c);
   }
   triangle(material:string,a:V,b:V,c:V,shadow=false){this.tri(material,shadow,a,b,c);}
   private quad(material:string,shadow:boolean,a:V,b:V,c:V,d:V){this.tri(material,shadow,a,b,c);this.tri(material,shadow,a,c,d);}
@@ -72,16 +62,18 @@ export class StaticKit {
     entity.setLocalPosition(x,y,z);entity.setLocalEulerAngles(0,yaw*180/Math.PI,0);
   }
   finish():void{
-    const mats=new Map<string,pc.StandardMaterial>();
-    for(const b of this.buffers.values()){
+    const mat=new pc.StandardMaterial();mat.name='Vila · cores por vértice';
+    // PlayCanvas multiplies by *linear* vertex color, matching the original
+    // material.diffuse sRGB-to-linear uniform conversion.
+    mat.diffuse=new pc.Color(1,1,1);mat.diffuseVertexColor=true;mat.gloss=.1;mat.metalness=0;mat.update();this.resources.push(mat);
+    for(const b of this.batches.values()){
       if(!b.indices.length)continue;
-      let mat=mats.get(b.material);
-      if(!mat){mat=new pc.StandardMaterial();mat.name='Vila '+b.material;mat.diffuse=rgb(palette[b.material]||palette.sand);mat.gloss=.1;mat.metalness=0;mat.update();mats.set(b.material,mat);this.resources.push(mat);}
-      const mesh=new pc.Mesh(this.app.graphicsDevice);mesh.setPositions(b.positions);mesh.setNormals(b.normals);mesh.setIndices(b.indices);mesh.update();this.resources.push(mesh);
-      const entity=new pc.Entity('Vila ' + b.material + (b.shadow?' · estrutura':' · detalhe'));this.parent.addChild(entity);
+      const mesh=new pc.Mesh(this.app.graphicsDevice);
+      mesh.setPositions(b.positions);mesh.setNormals(b.normals);mesh.setColors(b.colors,4);mesh.setIndices(b.indices);mesh.update();this.resources.push(mesh);
+      const entity=new pc.Entity('Vila '+b.key);this.parent.addChild(entity);
       entity.addComponent('render',{meshInstances:[new pc.MeshInstance(mesh,mat)],castShadows:b.shadow,receiveShadows:true});
     }
-    this.buffers.clear();
+    this.batches.clear();
   }
   destroy(){for(const asset of this.resources.reverse())asset.destroy();this.resources=[];}
 }
