@@ -1,0 +1,11 @@
+{
+  "id": "character.caramelo.procedural",
+  "status": "prototype",
+  "source": {"method": "original procedural geometry", "url": null, "license": "Original project-created geometry; rights retained by project owner", "credit": "Caramelo Game development"},
+  "runtime": "apps/game/src/animation/caramelo.ts",
+  "materials": 10,
+  "clips": ["procedural idle", "walk/run gait", "sniff", "bark", "happy"],
+  "scale": "meters",
+  "review": "requires final rig/LOD/profile approval; prototype only",
+  "cost": 0
+}

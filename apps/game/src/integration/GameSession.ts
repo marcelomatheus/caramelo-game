@@ -1,0 +1,169 @@
+import * as pc from 'playcanvas';
+import type { GameSystem, Quality, Vec3 } from '@caramelo/shared';
+import type { Runtime } from '../engine/runtime';
+import { createVillage, type Village } from '../world/regions/vila';
+import { PlayerController } from '../gameplay/player';
+import { createCaramelo, type DogVisual } from '../animation/caramelo';
+import { MissionEngine, verticalSliceMissions } from '../gameplay/missions';
+import { missionDialogue } from '../narrative';
+import { PropFactory } from './props';
+import { Effects } from '../audio/effects';
+import { readSave, writeSave, clearSave } from '../persistence/prototypeSave';
+import { CinematicPlayer, meetMiguel } from '../cinematics';
+
+export type Mode='menu'|'playing'|'pause'|'cinematic'|'complete';
+export interface GameView {
+ mode:Mode; title:string; chapter:string; description:string; step:number;total:number;distance:number;
+ direction:number;hint:string;toast:string;caption:string;sniff:boolean;hasSave:boolean;backend:string;
+ position:Vec3; target:Vec3; quality:Quality;
+}
+const d=(a:Vec3,b:Vec3)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
+const pos=(e:pc.Entity):Vec3=>{const p=e.getPosition();return [p.x,p.y,p.z]};
+const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
+export class GameSession implements GameSystem {
+  readonly missions=new MissionEngine(verticalSliceMissions);
+  private readonly world:Village;
+  private readonly dog:DogVisual;
+  private readonly rival:DogVisual;
+  private readonly props:PropFactory;
+  private readonly player:PlayerController;
+  private readonly camera:pc.Entity;
+  private readonly bike:pc.Entity;
+  private readonly bread:pc.Entity;
+  private readonly ball:pc.Entity;
+  private readonly miguel:pc.Entity;
+  private readonly lourdes:pc.Entity;
+  private readonly marker:pc.Entity;
+  private readonly ring:pc.Entity;
+  private readonly trails:pc.Entity[]=[];
+  private readonly effects=new Effects();
+  private readonly cinema:CinematicPlayer;
+  private unsubs:(()=>void)[]=[];
+  private mode:Mode='menu';
+  private quality:Quality='medium';
+  private t=0;private uiTime=0;private bikeTime=0;private actionTime=0;private sniffTime=0;private barkTime=0;private toastTime=0;
+  private toast='';private caption='';private rivalBarks=0;private chaseHold=0;private heldBread=false;private hasBall=false;
+  private starting:Vec3;private scarf=false;private disposed=false;private pose:'idle'|'sniff'|'bark'|'jump'|'happy'='idle';
+  constructor(private runtime:Runtime,private publish:(view:GameView)=>void){
+    const app=runtime.app;
+    this.camera=new pc.Entity('Follow camera');this.camera.addComponent('camera',{clearColor:new pc.Color(.64,.77,.79),fov:53,nearClip:.075,farClip:120});app.root.addChild(this.camera);
+    app.scene.ambientLight=new pc.Color(.56,.53,.49);
+    const sun=new pc.Entity('Golden morning');sun.addComponent('light',{type:'directional',color:new pc.Color(1,.89,.74),intensity:1.55,castShadows:true,shadowResolution:1024,shadowDistance:40,normalOffsetBias:.08,shadowBias:.15});
+    sun.setEulerAngles(51,-35,0);app.root.addChild(sun);
+    const fill=new pc.Entity('Cool sky fill');fill.addComponent('light',{type:'directional',color:new pc.Color(.69,.82,1),intensity:.28});fill.setEulerAngles(28,145,0);app.root.addChild(fill);
+    this.world=createVillage(app);this.starting=this.world.spawn;
+    this.props=new PropFactory(app);
+    this.dog=createCaramelo(app);this.rival=createCaramelo(app,'Trovão','rival');
+    this.rival.entity.setPosition(...this.markerPosition('territory'));this.rival.entity.setEulerAngles(0,90,0);
+    this.player=new PlayerController(app,{actor:this.dog.entity,spawn:this.world.spawn,bounds:this.world.bounds,colliders:this.world.colliders,camera:this.camera,events:runtime.events});
+    this.bike=this.props.motorcycle();this.bike.setPosition(...this.markerPosition('moto'));this.bike.setEulerAngles(0,180,0);
+    this.bread=this.props.bread();this.bread.setPosition(...this.markerPosition('bread'));
+    this.ball=this.props.ball();this.ball.setPosition(...this.markerPosition('scent'));
+    this.miguel=this.props.human('Miguel','#4B7794','#B98251',true);this.miguel.setPosition(...this.markerPosition('miguel'));this.miguel.setEulerAngles(0,180,0);
+    this.lourdes=this.props.human('Dona Lourdes','#C88265','#D8AB78');const b=this.markerPosition('bread');this.lourdes.setPosition(b[0]-.65,0,b[2]-1.7);
+    this.marker=this.props.group('Objetivo');this.props.mesh(this.marker,'halo','torus','#F5C459',[0,.055,0],[1.7,.12,1.7],[0,0,0],true,false);
+    this.props.mesh(this.marker,'seta','cone','#F7CD6B',[0,1.8,0],[.31,.46,.31],[180,0,0],true,false);
+    this.ring=this.props.mesh(app.root,'latido','torus','#E7B34E',[0,.04,0],[1,.09,1],[0,0,0],true,false);this.ring.enabled=false;
+    for(let i=0;i<14;i++){const m=this.props.mesh(app.root,'rastro olfativo','sphere','#F1C566',[0,0,0],[.12,.12,.12],[0,0,0],true,false);m.enabled=false;this.trails.push(m)}
+    this.cinema=new CinematicPlayer({
+      setCamera:(p,target)=>{this.camera.setPosition(...p);this.camera.lookAt(...target)},
+      setCaption:caption=>{this.caption=caption;this.emit()},
+      setControl:enabled=>{this.player.setEnabled(enabled);if(!enabled)this.mode='cinematic'},
+      onFinished:()=>{this.caption='';this.scarf=true;this.dog.setScarf(true);this.advance('interaction.completed','miguel');this.mode='complete';this.player.setEnabled(false);this.emit()},
+    });
+  }
+  private markerPosition(id:string):Vec3{return this.world?.markers[id]??[0,0,0]}
+  async init(){
+    await this.runtime.systems.add(this.player);this.player.setEnabled(false);
+    this.camera.setPosition(this.starting[0]+2.45,1.65,this.starting[2]+3.1);this.camera.lookAt(this.starting[0],.56,this.starting[2]);
+    this.unsubs.push(this.runtime.events.on('player.action',event=>this.action(event.action)));
+    window.addEventListener('keydown',this.onKeydown);
+    this.emit();
+  }
+  private onKeydown=(event:KeyboardEvent)=>{if(event.code==='Escape'&&!event.repeat){if(this.mode==='playing')this.pause();else if(this.mode==='pause')this.resume();else if(this.mode==='cinematic')this.skip()}};
+  start(useSave:boolean){
+    this.effects.unlock();this.cinema.stop();
+    const save=useSave?readSave():null; if(!useSave)clearSave();
+    this.missions.reset(); if(save)this.missions.restore(save.mission);
+    if(this.missions.isFinished){this.missions.reset();clearSave();}
+    this.scarf=!!save?.scarf;this.dog.setScarf(this.scarf);
+    this.heldBread=this.missions.completed.includes('ch01.bread');this.hasBall=this.missions.completed.includes('ch01.scent');
+    this.bread.enabled=!this.heldBread;this.ball.enabled=!this.hasBall;this.rivalBarks=0;this.bikeTime=0;this.chaseHold=0;this.sniffTime=0;
+    this.starting=save?.position??this.world.spawn;this.player.setSpawn(this.starting);this.player.respawn('checkpoint');this.player.setEnabled(true);
+    this.mode='playing';this.runtime.systems.clock.paused=false;this.feedback('Santa Aurora · Manhã de sol',3);this.emit();
+  }
+  pause(){if(this.mode!=='playing')return;this.mode='pause';this.player.setEnabled(false);this.runtime.systems.clock.paused=true;this.emit()}
+  resume(){if(this.mode!=='pause')return;this.mode='playing';this.runtime.systems.clock.paused=false;this.player.setEnabled(true);this.emit()}
+  menu(){this.cinema.stop();this.mode='menu';this.player.setEnabled(false);this.runtime.systems.clock.paused=false;this.emit()}
+  skip(){if(this.mode==='cinematic')this.cinema.skip()}
+  setQuality(q:Quality){this.quality=q;this.runtime.setQuality(q);this.emit()}
+  setVolume(v:number){this.effects.volume(v)}
+  private feedback(text:string,seconds=2.5){this.toast=text;this.toastTime=seconds;this.emit()}
+  private currentTarget():Vec3{const mission=this.missions.current;return mission?.markerId==='moto'?pos(this.bike):this.markerPosition(mission?.markerId??'miguel')}
+  private advance(type:string,target:string){
+    const current=this.missions.current;if(!current)return false;
+    if(!this.missions.dispatch({type,target}))return false;
+    this.effects.sound('success');
+    const line=missionDialogue[current.id]?.[0];
+    if(line&&current.id!=='ch02.meet')this.feedback(line.speaker+': '+line.text,3);
+    this.save();this.emit();return true;
+  }
+  private save(){writeSave({version:1,mission:this.missions.snapshot(),position:this.player.position(),scarf:this.scarf})}
+  private action(action:'bark'|'sniff'|'jump'|'interact'){
+    if(this.mode!=='playing')return;
+    const mission=this.missions.current, dist=d(this.player.position(),this.currentTarget());
+    if(action==='bark'){
+      this.effects.sound('bark');this.barkTime=.66;this.actionTime=.35;this.pose='bark';
+      if(mission?.markerId==='territory'&&dist<3.4){this.rivalBarks++;if(this.rivalBarks>=2){const old=pos(this.rival.entity);this.rival.entity.setPosition(old[0]-1.2,old[1],old[2]+.5);this.advance('territory.resolved','territory')}else this.feedback('Trovão hesitou. Mais um latido!',2)}
+    }else if(action==='sniff'){
+      this.sniffTime=this.sniffTime>0?0:9;this.effects.sound('sniff');this.pose=this.sniffTime?'sniff':'idle';this.actionTime=.7;
+      if(mission?.markerId==='scent'&&dist<2.2){this.hasBall=true;this.ball.enabled=false;this.advance('scent.detected','scent')}
+    }else if(action==='jump'){this.effects.sound('jump');this.actionTime=.55;this.pose='jump'}
+    else if(action==='interact'){
+      if(mission?.markerId==='bread'&&dist<2.25){this.heldBread=true;this.bread.enabled=false;this.effects.sound('pick');this.advance('item.picked','bread')}
+      else if(mission?.markerId==='miguel'&&dist<2.75){this.mode='cinematic';this.cinema.play(meetMiguel(this.player.position(),pos(this.miguel)));this.emit()}
+      else this.feedback('Chegue mais perto do objetivo.',1.5);
+    }
+  }
+  fixedUpdate(dt:number){
+    if(this.disposed)return;
+    this.t+=dt;this.toastTime=Math.max(0,this.toastTime-dt);this.actionTime=Math.max(0,this.actionTime-dt);this.sniffTime=Math.max(0,this.sniffTime-dt);this.barkTime=Math.max(0,this.barkTime-dt);
+    if(this.mode!=='playing')return;
+    const m=this.missions.current,p=this.player.position(),target=this.currentTarget();
+    if(m?.id==='ch01.wake'&&d(p,this.starting)>1.65)this.advance('zone.entered','spawn');
+    if(m?.id==='ch01.chase'){
+      this.bikeTime+=dt;const z=4-8*Math.sin(this.bikeTime*.20);this.bike.setPosition(.15,0,z);this.bike.setEulerAngles(0,Math.cos(this.bikeTime*.20)>0?180:0,0);
+      if(d(p,pos(this.bike))<2.65&&this.player.speed>1){this.chaseHold+=dt;if(this.chaseHold>.35){this.advance('chase.finished','moto');this.feedback('Júnior: Ô Caramelo! De novo, rapaz?',3)}}else this.chaseHold=0;
+    }
+    if(m?.id==='ch01.scent'&&this.sniffTime>0&&d(p,target)<1.45){this.hasBall=true;this.ball.enabled=false;this.advance('scent.detected','scent')}
+    if(m?.id==='ch01.territory'){const rp=pos(this.rival.entity);this.rival.entity.setEulerAngles(0,Math.atan2(p[0]-rp[0],p[2]-rp[2])*pc.math.RAD_TO_DEG,0);}
+  }
+  renderUpdate(dt:number){
+    if(this.disposed)return;
+    this.cinema.update(dt);
+    const p=this.player.position(),target=this.currentTarget();
+    this.dog.update(dt,this.player.speed,this.mode==='complete'?'happy':this.actionTime>0?this.pose:this.sniffTime>0?'sniff':'idle');
+    this.rival.update(dt,0,this.rivalBarks>0?'bark':'idle');
+    this.marker.enabled=this.mode==='playing'&&!this.missions.isFinished;
+    this.marker.setPosition(target[0],.045+Math.sin(this.t*3)*.05,target[2]);this.marker.rotate(0,dt*32,0);
+    this.ring.enabled=this.barkTime>0;this.ring.setPosition(p[0],.05,p[2]);const expand=1+4*(1-this.barkTime/.66);this.ring.setLocalScale(expand,.09,expand);
+    this.trails.forEach((trail,i)=>{trail.enabled=this.mode==='playing'&&this.sniffTime>0&&this.missions.current?.markerId==='scent';if(trail.enabled){const f=(i+1)/(this.trails.length+1);trail.setPosition(mix(p[0],target[0],f),.10+Math.sin(this.t*4+i)*.03,mix(p[2],target[2],f));}});
+    this.uiTime+=dt;if(this.uiTime>.12){this.uiTime=0;this.emit()}
+  }
+  private emit(){
+    if(!this.player)return;
+    const m=this.missions.current,p=this.player.position(),target=this.currentTarget(),distance=d(p,target),angle=Math.atan2(target[0]-p[0],-(target[2]-p[2]))+this.player.followCamera.yaw;
+    const marker=m?.markerId;let hint='Siga o marcador dourado';
+    if(marker==='spawn')hint='W A S D · Comece a explorar';
+    if(marker==='moto')hint='SHIFT · Corra atrás da moto';
+    if(marker==='bread')hint=distance<2.25?'E · Pegar o pão':'Aproxime-se da padaria';
+    if(marker==='territory')hint=distance<3.4?'F · Latir duas vezes':'Encontre o Trovão';
+    if(marker==='scent')hint=this.sniffTime>0?'Siga o rastro de cheiro':'Q · Ativar faro';
+    if(marker==='miguel')hint=distance<2.75?'E · Falar com Miguel':'Encontre Miguel';
+    this.publish({mode:this.mode,title:m?.title??'Você encontrou Miguel!',chapter:m?.chapterId==='ch02'?'Capítulo 2 · Uma amizade improvável':'Capítulo 1 · O dono da rua',description:m?.description??'',step:this.missions.completed.length,total:verticalSliceMissions.length,distance,direction:angle,hint,toast:this.toastTime>0?this.toast:'',caption:this.caption,sniff:this.sniffTime>0,hasSave:!!readSave(),backend:this.runtime.backend,position:p,target,quality:this.quality});
+  }
+  dispose(){
+    if(this.disposed)return;this.disposed=true;this.cinema.stop();window.removeEventListener('keydown',this.onKeydown);
+    this.unsubs.forEach(u=>u());this.effects.dispose();this.dog.dispose();this.rival.dispose();this.world.dispose();this.props.dispose();
+  }
+}

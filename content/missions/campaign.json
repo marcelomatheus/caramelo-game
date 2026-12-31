@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "verticalSliceEnd": "ch02.meet",
+  "missions": [
+    {
+      "id": "ch01.wake",
+      "chapterId": "ch01",
+      "title": "Explore a rua",
+      "description": "Atravesse a praça e descubra o bairro. Um motor ronca ao longe!",
+      "markerId": "spawn",
+      "action": "zone.entered",
+      "checkpointId": "cp.ch01.awake",
+      "prerequisites": []
+    },
+    {
+      "id": "ch01.chase",
+      "chapterId": "ch01",
+      "title": "Alcance a moto do Júnior",
+      "description": "Corra atrás da moto até alcançá-la, sem trombar.",
+      "markerId": "moto",
+      "action": "chase.finished",
+      "checkpointId": "cp.ch01.chase",
+      "prerequisites": [
+        "ch01.wake"
+      ]
+    },
+    {
+      "id": "ch01.bread",
+      "chapterId": "ch01",
+      "title": "Pegue um pão da padaria",
+      "description": "Aproxime-se do pão na calçada e interaja. A Dona Lourdes está de olho!",
+      "markerId": "bread",
+      "action": "item.picked",
+      "checkpointId": "cp.ch01.bread",
+      "prerequisites": [
+        "ch01.chase"
+      ]
+    },
+    {
+      "id": "ch01.territory",
+      "chapterId": "ch01",
+      "title": "Faça o Trovão recuar",
+      "description": "Chegue a uma distância segura, lata e deixe o Trovão recuar.",
+      "markerId": "territory",
+      "action": "territory.resolved",
+      "checkpointId": "cp.ch01.territory",
+      "prerequisites": [
+        "ch01.bread"
+      ]
+    },
+    {
+      "id": "ch01.scent",
+      "chapterId": "ch01",
+      "title": "Encontre a bolinha vermelha",
+      "description": "Use o faro para localizar o cheiro familiar perto do canteiro.",
+      "markerId": "scent",
+      "action": "scent.detected",
+      "checkpointId": "cp.ch01.scent",
+      "prerequisites": [
+        "ch01.territory"
+      ]
+    },
+    {
+      "id": "ch02.meet",
+      "chapterId": "ch02",
+      "title": "Conheça Miguel",
+      "description": "Chegue perto do menino e interaja. Ele tem um lanche para dividir.",
+      "markerId": "miguel",
+      "action": "interaction.completed",
+      "checkpointId": "cp.ch02.meet",
+      "prerequisites": [
+        "ch01.scent"
+      ]
+    },
+    {
+      "id": "ch02.routine",
+      "chapterId": "ch02",
+      "title": "Brinque e acompanhe Miguel",
+      "description": "Faça o percurso da escola, devolva a bola e leve um graveto.",
+      "markerId": "escola",
+      "action": "zone.entered",
+      "checkpointId": "cp.ch02.routine",
+      "prerequisites": [
+        "ch02.meet"
+      ],
+      "goals": [
+        {
+          "type": "zone.entered",
+          "target": "escola",
+          "description": "Acompanhe Miguel até o portão da escola."
+        },
+        {
+          "type": "item.delivered",
+          "target": "bola",
+          "description": "Devolva a bola que rolou para o quintal."
+        },
+        {
+          "type": "item.delivered",
+          "target": "graveto",
+          "description": "Busque o graveto para brincar."
+        }
+      ]
+    },
+    {
+      "id": "ch02.scarf",
+      "chapterId": "ch02",
+      "title": "Receba o lenço azul",
+      "description": "Encontre Miguel no portão e veja a surpresa.",
+      "markerId": "scarf",
+      "action": "cinematic.finished",
+      "checkpointId": "cp.ch02.scarf",
+      "prerequisites": [
+        "ch02.routine"
+      ]
+    },
+    {
+      "id": "ch03.shelter",
+      "chapterId": "ch03",
+      "title": "Encontre abrigo",
+      "description": "Fique sob o toldo da padaria enquanto a tempestade passa.",
+      "markerId": "abrigo-vila",
+      "action": "zone.entered",
+      "checkpointId": "cp.ch03.shelter",
+      "prerequisites": [
+        "ch02.scarf"
+      ]
+    },
+    {
+      "id": "ch03.missing",
+      "chapterId": "ch03",
+      "title": "Siga o cheiro de Miguel",
+      "description": "Procure a bolinha perto do portão e siga a pista.",
+      "markerId": "scent-posstorm",
+      "action": "scent.detected",
+      "checkpointId": "cp.ch03.missing",
+      "prerequisites": [
+        "ch03.shelter"
+      ]
+    },
+    {
+      "id": "ch03.cross",
+      "chapterId": "ch03",
+      "title": "Atravesse para a feira",
+      "description": "Busque uma passagem elevada, longe da água.",
+      "markerId": "corrego-saida",
+      "action": "zone.entered",
+      "checkpointId": "cp.ch03.cross",
+      "prerequisites": [
+        "ch03.missing"
+      ]
+    },
+    {
+      "id": "ch04.market",
+      "chapterId": "ch04",
+      "title": "Siga as pistas na feira",
+      "description": "Fareje perto das barracas e peça ajuda ao vendedor.",
+      "markerId": "market",
+      "action": "scent.detected",
+      "checkpointId": "cp.ch04.market",
+      "prerequisites": [
+        "ch03.cross"
+      ]
+    },
+    {
+      "id": "ch04.rescue",
+      "chapterId": "ch04",
+      "title": "Ajude Trovão",
+      "description": "Encontre o portão e abra uma passagem seca.",
+      "markerId": "rescue",
+      "action": "cinematic.finished",
+      "checkpointId": "cp.ch04.rescue",
+      "prerequisites": [
+        "ch04.market"
+      ]
+    },
+    {
+      "id": "ch04.bridge",
+      "chapterId": "ch04",
+      "title": "Atravesse a ponte com Trovão",
+      "description": "Chame o companheiro e siga a rota segura até o comércio.",
+      "markerId": "bridge",
+      "action": "zone.entered",
+      "checkpointId": "cp.ch04.bridge",
+      "prerequisites": [
+        "ch04.rescue"
+      ],
+      "goals": [
+        {
+          "type": "zone.entered",
+          "target": "bridge",
+          "description": "Atravesse a passagem pela rota seca."
+        },
+        {
+          "type": "companion.arrived",
+          "target": "bridge",
+          "description": "Espere Trovão chegar à margem segura."
+        }
+      ]
+    },
+    {
+      "id": "ch05.rider",
+      "chapterId": "ch05",
+      "title": "Siga Júnior",
+      "description": "Júnior reconheceu o lenço. Siga a moto devagar até o abrigo.",
+      "markerId": "rider",
+      "action": "chase.finished",
+      "checkpointId": "cp.ch05.rider",
+      "prerequisites": [
+        "ch04.bridge"
+      ]
+    },
+    {
+      "id": "ch05.find",
+      "chapterId": "ch05",
+      "title": "Ache o cheiro familiar",
+      "description": "Fareje no abrigo e lata perto de Miguel.",
+      "markerId": "miguel-scent",
+      "action": "scent.detected",
+      "checkpointId": "cp.ch05.find",
+      "prerequisites": [
+        "ch05.rider"
+      ],
+      "goals": [
+        {
+          "type": "scent.detected",
+          "target": "miguel-scent",
+          "description": "Localize o cheiro familiar."
+        },
+        {
+          "type": "interaction.completed",
+          "target": "miguel-call",
+          "description": "Lata perto do corredor onde Miguel está."
+        }
+      ]
+    },
+    {
+      "id": "ch05.reunion",
+      "chapterId": "ch05",
+      "title": "Reencontre Miguel",
+      "description": "Vá até Miguel para o reencontro.",
+      "markerId": "reunion",
+      "action": "cinematic.finished",
+      "checkpointId": "cp.ch05.reunion",
+      "prerequisites": [
+        "ch05.find"
+      ]
+    },
+    {
+      "id": "epilogue.home",
+      "chapterId": "epilogue",
+      "title": "Explore sua nova casa",
+      "description": "Aproxime-se do portão para ver a rua mais uma vez.",
+      "markerId": "home",
+      "action": "cinematic.finished",
+      "checkpointId": "cp.epilogue.home",
+      "prerequisites": [
+        "ch05.reunion"
+      ]
+    }
+  ]
+}

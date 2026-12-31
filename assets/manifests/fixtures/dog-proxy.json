@@ -1,0 +1,35 @@
+{
+  "id": "fixture.benchmark.dog",
+  "status": "prototype",
+  "source": {
+    "method": "original-procedural",
+    "url": null,
+    "license": "Original project material; no third-party inputs",
+    "credit": "Caramelo project"
+  },
+  "output": {
+    "uri": "benchmarks/renderers/public/dog-proxy.glb",
+    "sha256": "dc3a7961eef8c784349d3d2e681bff0487dcfca38cfb45c5995bcef82e89e42a",
+    "bytes": 146336,
+    "triangles": 1176,
+    "materials": 1
+  },
+  "textures": [],
+  "lod": [],
+  "clips": [
+    "run"
+  ],
+  "scale": "meters",
+  "review": "pending",
+  "budget": {
+    "maxBytes": 200000,
+    "maxTriangles": 2000,
+    "maxMaterials": 3,
+    "maxTextureSize": 1024,
+    "requiredClips": [
+      "run"
+    ],
+    "requireSkin": true,
+    "allowedExtensions": []
+  }
+}
