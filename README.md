@@ -2,7 +2,24 @@
 
 Aventura 3D cartoon para navegadores, ambientada em Santa Aurora, cidade fictícia do interior de Minas Gerais. Single-player, terceira pessoa, humor brasileiro e narrativa cinematográfica original.
 
-> Estado atual: **planejamento / pré-produção**. Não há código de jogo, assets finais ou build jogável nesta etapa.
+> Estado atual: **protótipo jogável integrado (pré-alpha)**. Seis missões e final do recorte inicial; campanha completa e quality gate de desempenho ainda pendentes.
+
+![Menu do protótipo](docs/qa/evidence/01-menu.png)
+
+## Como jogar
+
+Requisitos: Node.js 24+ e pnpm 11.25.0.
+
+```bash
+git clone https://github.com/marcelomatheus/caramelo-game.git
+cd caramelo-game
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Abra o endereço local exibido pelo Vite. Use WASD para movimentar, Shift para correr, Espaço para saltar, F/Q/E para ações conforme HUD e Esc para pausar.
+
+Build estático: `pnpm build`. Verificações: `pnpm lint`, `pnpm typecheck`, `pnpm test`. Leia o [relatório de QA](docs/qa/PROTOTYPE.md) para resultados reais, limitações e reprodução do teste de navegador.
 
 ## Documentação e execução
 
