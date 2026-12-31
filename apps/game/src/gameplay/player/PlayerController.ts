@@ -3,7 +3,8 @@ import type { Bounds2, GameSystem, Id, PlayerPort, Vec3 } from '@caramelo/shared
 import type { GameEvents } from '../../core/EventBus';
 import { FollowCamera } from '../../camera/FollowCamera';
 import { KeyboardInput } from '../../input/KeyboardInput';
-import { sweepCircle, type Point2 } from './collision';
+import { insideWall, safeSpawn, sweepCircle, type Point2 } from './collision';
+import { advanceGroundMotion, createGroundSampler, JUMP_VELOCITY, type GroundSampler } from './groundMotion';
 
 export interface PlayerOptions {
   actor?:pc.Entity;
@@ -12,8 +13,9 @@ export interface PlayerOptions {
   colliders:Bounds2[];
   camera:pc.Entity;
   events:GameEvents;
+  /** Optional world-space height field. Must return finite metres (flat fallback otherwise). */
+  sampleGround?:GroundSampler;
 }
-const approach=(value:number,target:number,delta:number)=>value<target?Math.min(value+delta,target):Math.max(value-delta,target);
 const turn=(start:number,target:number,dt:number)=>{
   const difference=Math.atan2(Math.sin(target-start),Math.cos(target-start));
   return start+difference*(1-Math.exp(-15*dt));
@@ -48,6 +50,7 @@ export class PlayerController implements PlayerPort,GameSystem {
   readonly input:KeyboardInput;
   readonly followCamera:FollowCamera;
   private materials:pc.StandardMaterial[]=[];
+  private readonly heightAt:GroundSampler;
   private spawn:Vec3;
   private current:[number,number,number];
   private previous:[number,number,number];
@@ -62,21 +65,23 @@ export class PlayerController implements PlayerPort,GameSystem {
   constructor(private app:pc.Application,private options:PlayerOptions){
     const fallback=options.actor?null:makePlaceholder();
     this.actor=options.actor??fallback!.actor;this.materials=fallback?.materials??[];
+    this.heightAt=createGroundSampler(options.sampleGround,options.spawn[1]);
     this.spawn=[...options.spawn];this.current=[...this.spawn];this.previous=[...this.current];
     this.input=new KeyboardInput(app.graphicsDevice.canvas as HTMLCanvasElement);
-    this.followCamera=new FollowCamera(options.camera,options.colliders);
+    this.followCamera=new FollowCamera(options.camera,options.colliders,this.heightAt);
   }
   get yaw(){return this.heading}
   get speed(){return this.movingSpeed}
   position():Vec3{return [...this.current]}
   isGrounded(){return this.grounded}
-  setEnabled(value:boolean){this.enabled=value;this.input.clear();this.velocity={x:0,z:0};this.verticalVelocity=0;this.movingSpeed=0;if(value)this.followCamera.reset()}
-  setMoveOverride(direction:Point2|null){this.override=direction}
+  setEnabled(value:boolean){this.enabled=value;this.input.clear();this.velocity={x:0,z:0};this.movingSpeed=0;if(value)this.followCamera.reset()}
+  setMoveOverride(direction:Point2|null){this.override=direction&&Number.isFinite(direction.x)&&Number.isFinite(direction.z)?{...direction}:null}
   setSpawn(position:Vec3){this.spawn=[...position]}
   /** Register a position with setSpawn before calling respawn. */
   respawn(_spawnId:Id){
-    const valid=sweepCircle({x:this.spawn[0],z:this.spawn[2]},{x:0,z:0},RADIUS,this.options.bounds,this.options.colliders);
-    this.current=[valid.x,this.spawn[1],valid.z];this.previous=[...this.current];this.velocity={x:0,z:0};
+    const valid=safeSpawn({x:this.spawn[0],z:this.spawn[2]},{x:this.options.spawn[0],z:this.options.spawn[2]},RADIUS,this.options.bounds,this.options.colliders);
+    if(!valid)throw Error('No free player respawn point in region');
+    this.current=[valid.x,this.heightAt(valid.x,valid.z),valid.z];this.previous=[...this.current];this.velocity={x:0,z:0};
     this.verticalVelocity=0;this.movingSpeed=0;this.grounded=true;this.input.clear();this.followCamera.reset();
     this.actor.setPosition(...this.current);
   }
@@ -86,6 +91,7 @@ export class PlayerController implements PlayerPort,GameSystem {
     this.input.init();this.respawn('initial');this.followCamera.update(this.current,0);
   }
   fixedUpdate(dt:number){
+    if(!Number.isFinite(dt)||dt<=0)return;
     const frame=this.input.snapshot();
     this.previous=[...this.current];
     if(!this.enabled)return;
@@ -94,7 +100,7 @@ export class PlayerController implements PlayerPort,GameSystem {
     if(frame.sniff)this.options.events.emit('player.action',{action:'sniff'});
     if(frame.interact)this.options.events.emit('player.action',{action:'interact'});
     if(frame.jump&&this.grounded){
-      this.verticalVelocity=4.75;this.grounded=false;this.options.events.emit('player.action',{action:'jump'});
+      this.verticalVelocity=JUMP_VELOCITY;this.grounded=false;this.options.events.emit('player.action',{action:'jump'});
     }
     const angle=this.followCamera.yaw;
     let dx=this.override?.x??(frame.moveX*Math.cos(angle)-frame.moveY*Math.sin(angle));
@@ -102,17 +108,21 @@ export class PlayerController implements PlayerPort,GameSystem {
     const magnitude=Math.hypot(dx,dz);if(magnitude>1){dx/=magnitude;dz/=magnitude}
     const maxSpeed=frame.sneak?1.35:frame.sprint?6.5:3.35;
     const accel=magnitude>.001?16:23;
-    this.velocity.x=approach(this.velocity.x,dx*maxSpeed,accel*dt);
-    this.velocity.z=approach(this.velocity.z,dz*maxSpeed,accel*dt);
+    // Accelerate toward the desired velocity as a vector, preserving bounded speed
+    // across diagonal and rapid direction changes instead of accelerating each axis.
+    const dvx=dx*maxSpeed-this.velocity.x,dvz=dz*maxSpeed-this.velocity.z;
+    const gain=Math.min(1,accel*dt/Math.max(Math.hypot(dvx,dvz),1e-8));
+    this.velocity.x+=dvx*gain;this.velocity.z+=dvz*gain;
     const next=sweepCircle({x:this.current[0],z:this.current[2]}, {x:this.velocity.x*dt,z:this.velocity.z*dt},RADIUS,this.options.bounds,this.options.colliders);
-    const travelledX=next.x-this.current[0],travelledZ=next.z-this.current[2];
-    this.movingSpeed=Math.hypot(travelledX,travelledZ)/Math.max(dt,1e-5);
-    this.current[0]=next.x;this.current[2]=next.z;
+    const state={x:this.current[0],y:this.current[1],z:this.current[2],grounded:this.grounded,verticalVelocity:this.verticalVelocity};
+    let moved=advanceGroundMotion(state,next,dt,this.heightAt);
+    // If a terrain stop falls on the chord of a multi-contact planar slide,
+    // don't land inside a collider. Hold horizontal motion for this tick.
+    if(insideWall(moved,this.options.colliders,RADIUS))moved=advanceGroundMotion(state,state,dt,this.heightAt);
+    const travelledX=moved.x-this.current[0],travelledZ=moved.z-this.current[2];
+    this.movingSpeed=Math.hypot(travelledX,travelledZ)/dt;
+    this.current=[moved.x,moved.y,moved.z];this.grounded=moved.grounded;this.verticalVelocity=moved.verticalVelocity;
     if(magnitude>.001)this.heading=turn(this.heading,Math.atan2(dx,dz),dt);
-    if(!this.grounded){
-      this.verticalVelocity-=13.5*dt;this.current[1]+=this.verticalVelocity*dt;
-      if(this.current[1]<=this.spawn[1]){this.current[1]=this.spawn[1];this.grounded=true;this.verticalVelocity=0}
-    }
   }
   renderUpdate(dt:number,alpha:number){
     if(!this.enabled)return;
