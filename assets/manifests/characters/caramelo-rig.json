@@ -1,0 +1,60 @@
+{
+  "id": "character.caramelo.rig",
+  "status": "prototype",
+  "source": {
+    "method": "original-procedural-rig",
+    "url": null,
+    "license": "Original project material; no third-party inputs; repository license to be determined",
+    "credit": "Caramelo project"
+  },
+  "generation": {
+    "software": "Blender 4.3.2",
+    "script": "tools/blender/rig/caramelo.py",
+    "cost": 0
+  },
+  "output": {
+    "uri": "assets/characters/caramelo/caramelo-rig.glb",
+    "sha256": "550a3635011a7852aca7f358f8b0df7299422110292ee36b297a02537727eb8d",
+    "bytes": 460900,
+    "triangles": 9236,
+    "materials": 3
+  },
+  "textures": [],
+  "lod": [],
+  "clips": [
+    "bark",
+    "carry",
+    "idle",
+    "jump",
+    "land",
+    "react",
+    "run",
+    "sniff",
+    "trot",
+    "walk"
+  ],
+  "scale": "meters",
+  "forward": "+Z",
+  "up": "+Y",
+  "budget": {
+    "maxBytes": 1000000,
+    "maxTriangles": 15000,
+    "maxMaterials": 3,
+    "requiredClips": [
+      "idle",
+      "walk",
+      "trot",
+      "run",
+      "bark",
+      "sniff"
+    ],
+    "requireSkin": true,
+    "allowedExtensions": []
+  },
+  "review": "pending",
+  "limits": [
+    "Prototype pieced skin: torso mixed weights; limb meshes mostly rigid per-bone weights",
+    "No inverse kinematics/foot-lock, no LOD and no final visual approval; missing sit and lie, no facial-expression morphs",
+    "Not wired into runtime prototype"
+  ]
+}
