@@ -23,3 +23,5 @@
 .touch-device .menu{overflow:auto}
 @media(max-height:540px) and (orientation:landscape){.touch-stick{width:100px;height:100px}.touch-actions{grid-template-columns:repeat(2,54px)}.touch-actions button{min-height:44px}.touch-device .hint{bottom:20px;max-width:calc(100% - 320px)}.touch-device .menu{align-items:flex-start;padding:15px 32px}.touch-device .menu h1{font-size:58px;margin:12px 0}.touch-device .intro{margin:10px 0}.touch-device .menu-note{margin-top:8px}}
 @media(max-width:390px){.touch-device .menu h1{font-size:clamp(53px,18vw,72px)}.touch-device .settings{gap:6px}.touch-device .hint{bottom:170px}.touch-stick{width:106px;height:106px}}
+.carrying-label{position:absolute;right:22px;top:145px;color:#fce7b4;background:#262e25d9;border:1px solid #f0c67b66;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:700;box-shadow:0 4px 16px #1d251e45}
+@media(max-width:700px){.carrying-label{right:12px;top:119px;font-size:11px;padding:6px 8px;max-width:36vw;text-align:right}}

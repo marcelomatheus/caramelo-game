@@ -10,6 +10,7 @@ export interface DogVisual {
   entity:pc.Entity;
   update(dt:number,speed:number,pose?:DogPose):void;
   setScarf(value:boolean):void;
+  mouthPosition():pc.Vec3;
   dispose():void;
 }
 export function createCaramelo(app:pc.Application,name='Caramelo',variant:'hero'|'rival'='hero'):DogVisual {
@@ -33,6 +34,7 @@ export function createCaramelo(app:pc.Application,name='Caramelo',variant:'hero'
   part(head,'muzzle',[0,.025,.244],[.265,.20,.30],'face');
   part(head,'nose',[0,.076,.373],[.145,.095,.065],'nose');
   part(head,'nose shine',[.022,.111,.392],[.05,.018,.015],'white');
+  const mouthAnchor=new pc.Entity('carry anchor');head.addChild(mouthAnchor);mouthAnchor.setLocalPosition(0,-.045,.39);
   const mouth=part(head,'mouth',[0,-.044,.264],[.185,.045,.13],'mouth');
   const tongue=part(head,'tongue',[0,-.079,.294],[.09,.055,.12],'tongue');tongue.enabled=false;
   for(const sign of [-1,1]){
@@ -70,7 +72,7 @@ export function createCaramelo(app:pc.Application,name='Caramelo',variant:'hero'
   const scarf=makeScarf(body);scarf.setLocalPosition(0,.59,.365);
   app.root.addChild(root);
   let t=0,disposed=false,hasScarf=false;
-  let rig:SkinnedDog|undefined,rigScarf:pc.Entity|undefined;
+  let rig:SkinnedDog|undefined,rigScarf:pc.Entity|undefined,rigMouth:pc.Entity|undefined;
   const loading=new AbortController();
   if(variant==='hero'){
     void loadSkinnedDog(app,loading.signal).then(loaded=>{
@@ -84,13 +86,15 @@ export function createCaramelo(app:pc.Application,name='Caramelo',variant:'hero'
         attachment.setPosition(root.getWorldTransform().transformPoint(new pc.Vec3(0,.51,.25)));
         attachment.setRotation(root.getRotation());
         attachment.enabled=hasScarf;
+        const jaw=loaded.entity.findByName('jaw');
+        if(jaw instanceof pc.Entity){rigMouth=new pc.Entity('carry anchor');jaw.addChild(rigMouth);rigMouth.setPosition(root.getWorldTransform().transformPoint(new pc.Vec3(0,.53,.58)))}
         rig=loaded;rigScarf=attachment;body.enabled=false;
       }catch(error){loaded.dispose();throw error}
     }).catch(error=>{
       if(!loading.signal.aborted)console.warn('Usando Caramelo procedural: rig indisponível.',error);
     });
   }
-  return {entity:root,setScarf(value){hasScarf=value;scarf.enabled=value;if(rigScarf)rigScarf.enabled=value},update(dt,speed,pose='idle'){
+  return {entity:root,mouthPosition(){return (rigMouth??mouthAnchor).getPosition().clone()},setScarf(value){hasScarf=value;scarf.enabled=value;if(rigScarf)rigScarf.enabled=value},update(dt,speed,pose='idle'){
     if(disposed)return;
     if(rig){rig.update(dt,speed,pose);return}
     t+=Math.max(0,dt);
