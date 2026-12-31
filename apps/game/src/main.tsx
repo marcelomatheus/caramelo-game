@@ -4,6 +4,7 @@ import type {Quality} from '@caramelo/shared';
 import {createRuntime} from './engine/runtime';
 import {GameSession,type GameView} from './integration/GameSession';
 import {readSettings,writeSettings} from './persistence/settings';
+import {TouchControls} from './input/mobile/TouchControls';
 import './style.css';
 
 function Paw({size=24}:{size?:number}) {
@@ -33,6 +34,8 @@ function App(){
     return()=>{disposed=true;session.current=undefined;cleanup();};
   },[]);
   const mode=view?.mode??'menu';
+  const [touch,setTouch]=useState(()=>typeof matchMedia!=='undefined'&&matchMedia('(any-pointer: coarse)').matches);
+  useEffect(()=>{const mq=matchMedia('(any-pointer: coarse)');const changed=()=>setTouch(mq.matches);mq.addEventListener('change',changed);return()=>mq.removeEventListener('change',changed)},[]);
   const changePreferences=(next:typeof preferences)=>{preferencesRef.current=next;setPreferences(next);writeSettings(next)};
   const chooseQuality=(q:Quality)=>{changePreferences({...preferencesRef.current,quality:q});session.current?.setQuality(q)};
   const chooseVolume=(volume:number)=>{changePreferences({...preferencesRef.current,volume});session.current?.setVolume(volume)};
@@ -50,7 +53,7 @@ function App(){
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
   };
-  return <main ref={root} onKeyDown={keepDialogFocus} data-mode={mode} data-step={view?.step??0} data-x={view?.position[0]??0} data-z={view?.position[2]??0} data-target-x={view?.target[0]??0} data-target-z={view?.target[2]??0}>
+  return <main className={touch?"touch-device":undefined} ref={root} onKeyDown={keepDialogFocus} data-mode={mode} data-step={view?.step??0} data-x={view?.position[0]??0} data-z={view?.position[2]??0} data-target-x={view?.target[0]??0} data-target-z={view?.target[2]??0}>
     <canvas ref={canvas} tabIndex={-1} aria-label="Mundo 3D de Santa Aurora"/>
     {!view && !error && <div className="loading scene-fade"><Paw size={44}/><h1>Caramelo</h1><span>Preparando Santa Aurora…</span><div className="load-line"/></div>}
     {error && <div className="loading"><Paw size={42}/><h2>Não foi possível iniciar o mundo 3D.</h2><p>Experimente outro navegador com WebGL 2 ou WebGPU disponível.</p><small>{error}</small><button className="primary" onClick={()=>location.reload()}>Tentar novamente</button></div>}
@@ -83,8 +86,9 @@ function App(){
       </div>
       {view.sniff && <div className="scent-label"><Paw size={18}/> Faro ativo</div>}
       {view.toast && <div className="toast" role="status">{view.toast}</div>}
-      <div className="hint"><span className="hint-icon">✦</span>{view.hint}</div>
+      <div className="hint"><span className="hint-icon">✦</span>{touch?view.hint.replace('W A S D','Joystick').replace('SHIFT ·','Correr ·').replace('F ·','Latir ·').replace('E ·','Interagir ·').replace('Q ·','Faro ·'):view.hint}</div>
       <div className="controls"><span><kbd>WASD</kbd> Mover</span><span><kbd>SHIFT</kbd> Correr</span><span><kbd>SPACE</kbd> Pular</span><span><kbd>F</kbd> Latir</span><span><kbd>Q</kbd> Faro</span><span><kbd>E</kbd> Interagir</span><span><kbd>Mouse</kbd> Arrastar câmera</span></div>
+      {touch&&mode==='playing'&&<TouchControls onMove={(x,y)=>session.current?.touchMove(x,y)} onSprint={active=>session.current?.touchSprint(active)} onAction={action=>session.current?.touchAction(action)} onClear={()=>session.current?.clearTouch()}/>}
       {mode==='pause' && <div className="modal-shade"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title"><Paw size={34}/><span className="eyebrow">SANTA AURORA</span><h2 id="pause-title">Uma pausa na aventura</h2><button className="primary" onClick={()=>session.current?.resume()}>Continuar</button><Settings quality={view.quality} setQuality={chooseQuality} volume={preferences.volume} setVolume={chooseVolume}/><button className="secondary" onClick={()=>session.current?.retry()}>Retomar último checkpoint</button><button className="secondary" onClick={()=>session.current?.menu()}>Menu principal</button></div></div>}
     </div>}
     {view && mode==='cinematic' && <div className="cinema-overlay"><div className="letterbox top"/><div className="letterbox bottom"/>{view.caption && <div className="subtitle">{view.caption}</div>}<button className="skip" onClick={()=>session.current?.skip()}>Pular cena <span>ESC</span></button></div>}
