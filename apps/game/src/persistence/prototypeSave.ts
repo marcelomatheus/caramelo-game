@@ -1,10 +1,46 @@
 import type { Vec3 } from '@caramelo/shared';
-import type { MissionSnapshot } from '../gameplay/missions';
-const KEY='caramelo.prototype.save.v1';
-export interface PrototypeSave {version:1;mission:MissionSnapshot;position:Vec3; scarf:boolean}
-function isPosition(value:unknown):value is Vec3{return Array.isArray(value)&&value.length===3&&value.every(v=>typeof v==='number'&&Number.isFinite(v))}
-export function readSave():PrototypeSave|null{
-  try{const raw=localStorage.getItem(KEY);if(!raw)return null;const s=JSON.parse(raw) as Partial<PrototypeSave>;if(s.version!==1||!s.mission||s.mission.version!==1||!Array.isArray(s.mission.completedMissions)||!isPosition(s.position)||typeof s.scarf!=='boolean')return null;return s as PrototypeSave}catch{return null}
+import { verticalSliceMissions, type MissionDefinition, type MissionSnapshot } from '../gameplay/missions';
+
+const KEY = 'caramelo.prototype.save.v1';
+export interface PrototypeSave {
+  version: 1;
+  mission: MissionSnapshot;
+  position: Vec3;
+  scarf: boolean;
 }
-export function writeSave(save:PrototypeSave){try{localStorage.setItem(KEY,JSON.stringify(save))}catch{/* private storage optional */}}
-export function clearSave(){try{localStorage.removeItem(KEY)}catch{/* private storage optional */}}
+export interface StoragePort {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+function browserStorage(): StoragePort | undefined {
+  try { return globalThis.localStorage; } catch { return undefined; }
+}
+function isPosition(value: unknown): value is Vec3 {
+  return Array.isArray(value) && value.length === 3 &&
+    value.every(v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1000);
+}
+/** Reject malformed, out-of-order and cross-version checkpoints rather than teleport on bad data. */
+export function decodeSave(raw: string | null, missions: readonly MissionDefinition[] = verticalSliceMissions): PrototypeSave | null {
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw) as Partial<PrototypeSave> | null;
+    if (!s || s.version !== 1 || !s.mission || s.mission.version !== 1 ||
+        !Array.isArray(s.mission.completedMissions) || !isPosition(s.position) || typeof s.scarf !== 'boolean') return null;
+    const ids = s.mission.completedMissions;
+    if (ids.length > missions.length || ids.some((id,i) => typeof id !== 'string' || id !== missions[i].id)) return null;
+    const expected = ids.length ? missions[ids.length-1].checkpointId : null;
+    if (s.mission.checkpointId !== expected) return null;
+    if (s.scarf !== ids.includes('ch02.meet')) return null;
+    return {version: 1, mission: {version: 1, completedMissions: [...ids], checkpointId: expected}, position: [...s.position], scarf: s.scarf};
+  } catch { return null; }
+}
+export function readSave(storage: StoragePort | undefined = browserStorage(), missions?: readonly MissionDefinition[]): PrototypeSave | null {
+  try { return decodeSave(storage?.getItem(KEY) ?? null, missions); } catch { return null; }
+}
+export function writeSave(save: PrototypeSave, storage: StoragePort | undefined = browserStorage()): boolean {
+  try { if (!storage) return false; storage.setItem(KEY, JSON.stringify(save)); return true; } catch { return false; }
+}
+export function clearSave(storage: StoragePort | undefined = browserStorage()): boolean {
+  try { if (!storage) return false; storage.removeItem(KEY); return true; } catch { return false; }
+}

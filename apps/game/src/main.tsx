@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import type {Quality} from '@caramelo/shared';
 import {createRuntime} from './engine/runtime';
 import {GameSession,type GameView} from './integration/GameSession';
+import {readSettings,writeSettings} from './persistence/settings';
 import './style.css';
 
 function Paw({size=24}:{size?:number}) {
@@ -10,17 +11,20 @@ function Paw({size=24}:{size?:number}) {
 }
 function App(){
   const canvas=useRef<HTMLCanvasElement>(null),session=useRef<GameSession|undefined>(undefined);
-  const [view,setView]=useState<GameView|null>(null),[error,setError]=useState(''),[settings,setSettings]=useState(false),[volume,setVolume]=useState(.35);
+  const [view,setView]=useState<GameView|null>(null),[error,setError]=useState(''),[settings,setSettings]=useState(false),[preferences,setPreferences]=useState(readSettings);
+  const preferencesRef=useRef(preferences);
+  const root=useRef<HTMLElement>(null);
   useEffect(()=>{
     let disposed=false;let cleanup:()=>void=()=>{};
     const init=async()=>{
       if(!canvas.current)return;
-      const rt=await createRuntime(canvas.current);
+      const rt=await createRuntime(canvas.current,preferencesRef.current.quality);
       if(disposed){rt.destroy();return}
       cleanup=()=>rt.destroy();
       const game=new GameSession(rt,value=>{if(!disposed)setView(value)});
       session.current=game;
       await rt.systems.add(game);
+      game.setQuality(preferencesRef.current.quality);game.setVolume(preferencesRef.current.volume);
       if(disposed){rt.destroy();return}
       rt.systems.start();rt.app.start();
       if(import.meta.env.DEV){Object.assign(window,{__caramelo:game,__carameloInspect:()=>({view:document.querySelector('main')?.dataset,player:game})})}
@@ -29,9 +33,25 @@ function App(){
     return()=>{disposed=true;session.current=undefined;cleanup();};
   },[]);
   const mode=view?.mode??'menu';
-  const chooseQuality=(q:Quality)=>session.current?.setQuality(q);
-  return <main data-mode={mode} data-step={view?.step??0} data-x={view?.position[0]??0} data-z={view?.position[2]??0} data-target-x={view?.target[0]??0} data-target-z={view?.target[2]??0}>
-    <canvas ref={canvas} aria-label="Mundo 3D de Santa Aurora"/>
+  const changePreferences=(next:typeof preferences)=>{preferencesRef.current=next;setPreferences(next);writeSettings(next)};
+  const chooseQuality=(q:Quality)=>{changePreferences({...preferencesRef.current,quality:q});session.current?.setQuality(q)};
+  const chooseVolume=(volume:number)=>{changePreferences({...preferencesRef.current,volume});session.current?.setVolume(volume)};
+  useEffect(()=>{
+    const dialog=root.current?.querySelector<HTMLElement>('[role="dialog"]');
+    if(dialog){dialog.querySelector<HTMLElement>('button')?.focus()}
+    else if(mode==='playing'){canvas.current?.focus({preventScroll:true})}
+  },[mode]);
+  const keepDialogFocus=(event:React.KeyboardEvent<HTMLElement>)=>{
+    if(event.key!=='Tab')return;
+    const dialog=root.current?.querySelector<HTMLElement>('[role="dialog"]');
+    if(!dialog)return;
+    const focusable=Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled])'));
+    const first=focusable[0],last=focusable.at(-1);if(!first||!last)return;
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  };
+  return <main ref={root} onKeyDown={keepDialogFocus} data-mode={mode} data-step={view?.step??0} data-x={view?.position[0]??0} data-z={view?.position[2]??0} data-target-x={view?.target[0]??0} data-target-z={view?.target[2]??0}>
+    <canvas ref={canvas} tabIndex={-1} aria-label="Mundo 3D de Santa Aurora"/>
     {!view && !error && <div className="loading scene-fade"><Paw size={44}/><h1>Caramelo</h1><span>Preparando Santa Aurora…</span><div className="load-line"/></div>}
     {error && <div className="loading"><Paw size={42}/><h2>Não foi possível iniciar o mundo 3D.</h2><p>Experimente outro navegador com WebGL 2 ou WebGPU disponível.</p><small>{error}</small><button className="primary" onClick={()=>location.reload()}>Tentar novamente</button></div>}
     {view && mode==='menu' && <div className="menu scene-fade">
@@ -44,16 +64,16 @@ function App(){
           <button className={view.hasSave?'secondary':'primary'} onClick={()=>session.current?.start(false)}>{view.hasSave?'Novo jogo':'Começar aventura'} <b>›</b></button>
           <button className="secondary" onClick={()=>setSettings(x=>!x)}>Configurações</button>
         </div>
-        {settings && <Settings quality={view.quality} setQuality={chooseQuality} volume={volume} setVolume={v=>{setVolume(v);session.current?.setVolume(v)}}/>}
+        {settings && <Settings quality={view.quality} setQuality={chooseQuality} volume={preferences.volume} setVolume={chooseVolume}/>}
         <div className="menu-note"><span className="live-dot"/> Protótipo jogável · v0.0.1 <span>•</span> {view.backend.toUpperCase()}</div>
       </div>
       <div className="corner-tip"><span>W A S D</span> mover <span>SHIFT</span> correr <span>F</span> latir</div>
     </div>}
     {view && (mode==='playing'||mode==='pause') && <div className="hud">
       <div className="hud-top">
-        <div className="objective"><div className="chapter"><Paw size={16}/>{view.chapter}</div>
+        <div className="objective" aria-label="Objetivo atual"><div className="chapter"><Paw size={16}/>{view.chapter}</div>
           <h2>{view.title}</h2><p>{view.description}</p>
-          <div className="progress"><div style={{width:`${(view.step/view.total)*100}%`}}/></div>
+          <div className="progress" role="progressbar" aria-label="Progresso da aventura" aria-valuemin={0} aria-valuemax={view.total} aria-valuenow={view.step}><div style={{width:`${(view.step/view.total)*100}%`}}/></div>
           <small>Objetivo {Math.min(view.step+1,view.total)} de {view.total}</small>
         </div>
         <div className="right-hud">
@@ -65,10 +85,10 @@ function App(){
       {view.toast && <div className="toast" role="status">{view.toast}</div>}
       <div className="hint"><span className="hint-icon">✦</span>{view.hint}</div>
       <div className="controls"><span><kbd>WASD</kbd> Mover</span><span><kbd>SHIFT</kbd> Correr</span><span><kbd>SPACE</kbd> Pular</span><span><kbd>F</kbd> Latir</span><span><kbd>Q</kbd> Faro</span><span><kbd>E</kbd> Interagir</span><span><kbd>Mouse</kbd> Arrastar câmera</span></div>
-      {mode==='pause' && <div className="modal-shade"><div className="modal"><Paw size={34}/><span className="eyebrow">SANTA AURORA</span><h2>Uma pausa na aventura</h2><button className="primary" onClick={()=>session.current?.resume()}>Continuar</button><Settings quality={view.quality} setQuality={chooseQuality} volume={volume} setVolume={v=>{setVolume(v);session.current?.setVolume(v)}}/><button className="secondary" onClick={()=>session.current?.menu()}>Menu principal</button></div></div>}
+      {mode==='pause' && <div className="modal-shade"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title"><Paw size={34}/><span className="eyebrow">SANTA AURORA</span><h2 id="pause-title">Uma pausa na aventura</h2><button className="primary" onClick={()=>session.current?.resume()}>Continuar</button><Settings quality={view.quality} setQuality={chooseQuality} volume={preferences.volume} setVolume={chooseVolume}/><button className="secondary" onClick={()=>session.current?.retry()}>Retomar último checkpoint</button><button className="secondary" onClick={()=>session.current?.menu()}>Menu principal</button></div></div>}
     </div>}
     {view && mode==='cinematic' && <div className="cinema-overlay"><div className="letterbox top"/><div className="letterbox bottom"/>{view.caption && <div className="subtitle">{view.caption}</div>}<button className="skip" onClick={()=>session.current?.skip()}>Pular cena <span>ESC</span></button></div>}
-    {view && mode==='complete' && <div className="modal-shade ending"><div className="modal complete"><Paw size={44}/><span className="eyebrow">CAPÍTULO 1 · CONCLUÍDO</span><h2>Uma amizade<br/>improvável.</h2><p>Caramelo encontrou alguém que dividiu seu lanche — e, talvez, um lugar para chamar de casa.</p><p className="muted">A aventura de Santa Aurora continua. Esta é a primeira versão jogável.</p><button className="primary" onClick={()=>session.current?.start(false)}>Jogar novamente</button><button className="secondary" onClick={()=>session.current?.menu()}>Menu principal</button></div></div>}
+    {view && mode==='complete' && <div className="modal-shade ending"><div className="modal complete" role="dialog" aria-modal="true" aria-labelledby="complete-title"><Paw size={44}/><span className="eyebrow">CAPÍTULO 1 · CONCLUÍDO</span><h2 id="complete-title">Uma amizade<br/>improvável.</h2><p>Caramelo encontrou alguém que dividiu seu lanche — e, talvez, um lugar para chamar de casa.</p><p className="muted">A aventura de Santa Aurora continua. Esta é a primeira versão jogável.</p><button className="primary" onClick={()=>session.current?.start(false)}>Jogar novamente</button><button className="secondary" onClick={()=>session.current?.menu()}>Menu principal</button></div></div>}
   </main>;
 }
 function Settings({quality,setQuality,volume,setVolume}:{quality:Quality;setQuality:(v:Quality)=>void;volume:number;setVolume:(n:number)=>void}){

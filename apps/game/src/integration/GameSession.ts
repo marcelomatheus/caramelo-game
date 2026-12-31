@@ -8,7 +8,7 @@ import { MissionEngine, verticalSliceMissions } from '../gameplay/missions';
 import { missionDialogue } from '../narrative';
 import { PropFactory } from './props';
 import { Effects } from '../audio/effects';
-import { readSave, writeSave, clearSave } from '../persistence/prototypeSave';
+import { readSave, writeSave, clearSave, type PrototypeSave } from '../persistence/prototypeSave';
 import { CinematicPlayer, meetMiguel } from '../cinematics';
 
 export type Mode='menu'|'playing'|'pause'|'cinematic'|'complete';
@@ -43,7 +43,7 @@ export class GameSession implements GameSystem {
   private quality:Quality='medium';
   private t=0;private uiTime=0;private bikeTime=0;private actionTime=0;private sniffTime=0;private barkTime=0;private toastTime=0;
   private toast='';private caption='';private rivalBarks=0;private chaseHold=0;private heldBread=false;private hasBall=false;
-  private starting:Vec3;private scarf=false;private disposed=false;private pose:'idle'|'sniff'|'bark'|'jump'|'happy'='idle';
+  private starting:Vec3;private checkpoint:PrototypeSave|null=readSave();private scarf=false;private disposed=false;private pose:'idle'|'sniff'|'bark'|'jump'|'happy'='idle';
   constructor(private runtime:Runtime,private publish:(view:GameView)=>void){
     const app=runtime.app;
     this.camera=new pc.Entity('Follow camera');this.camera.addComponent('camera',{clearColor:new pc.Color(.64,.77,.79),fov:53,nearClip:.075,farClip:120});app.root.addChild(this.camera);
@@ -78,19 +78,24 @@ export class GameSession implements GameSystem {
     this.camera.setPosition(this.starting[0]+2.45,1.65,this.starting[2]+3.1);this.camera.lookAt(this.starting[0],.56,this.starting[2]);
     this.unsubs.push(this.runtime.events.on('player.action',event=>this.action(event.action)));
     window.addEventListener('keydown',this.onKeydown);
+    document.addEventListener('visibilitychange',this.onVisibility);
     this.emit();
   }
   private onKeydown=(event:KeyboardEvent)=>{if(event.code==='Escape'&&!event.repeat){if(this.mode==='playing')this.pause();else if(this.mode==='pause')this.resume();else if(this.mode==='cinematic')this.skip()}};
+  private onVisibility=()=>{if(document.visibilityState==='hidden')this.pause()};
+  retry(){if(this.mode==='pause')this.start(true)}
   start(useSave:boolean){
     this.effects.unlock();this.cinema.stop();
-    const save=useSave?readSave():null; if(!useSave)clearSave();
-    this.missions.reset(); if(save)this.missions.restore(save.mission);
-    if(this.missions.isFinished){this.missions.reset();clearSave();}
+    let save=useSave?this.checkpoint:null;
+    if(!useSave){clearSave();this.checkpoint=null}
+    this.missions.reset();
+    if(save&&!this.missions.restore(save.mission)){this.checkpoint=null;clearSave();save=null}
     this.scarf=!!save?.scarf;this.dog.setScarf(this.scarf);
     this.heldBread=this.missions.completed.includes('ch01.bread');this.hasBall=this.missions.completed.includes('ch01.scent');
     this.bread.enabled=!this.heldBread;this.ball.enabled=!this.hasBall;this.rivalBarks=0;this.bikeTime=0;this.chaseHold=0;this.sniffTime=0;
-    this.starting=save?.position??this.world.spawn;this.player.setSpawn(this.starting);this.player.respawn('checkpoint');this.player.setEnabled(true);
-    this.mode='playing';this.runtime.systems.clock.paused=false;this.feedback('Santa Aurora · Manhã de sol',3);this.emit();
+    const b=this.world.bounds, p=save?.position;
+    this.starting=p&&p[0]>=b.minX&&p[0]<=b.maxX&&p[2]>=b.minZ&&p[2]<=b.maxZ?[p[0],this.world.spawn[1],p[2]]:this.world.spawn;this.player.setSpawn(this.starting);this.player.respawn('checkpoint');this.player.setEnabled(true);
+    this.mode=this.missions.isFinished?'complete':'playing';this.player.setEnabled(this.mode==='playing');this.runtime.systems.clock.paused=false;this.feedback('Santa Aurora · Manhã de sol',3);this.emit();
   }
   pause(){if(this.mode!=='playing')return;this.mode='pause';this.player.setEnabled(false);this.runtime.systems.clock.paused=true;this.emit()}
   resume(){if(this.mode!=='pause')return;this.mode='playing';this.runtime.systems.clock.paused=false;this.player.setEnabled(true);this.emit()}
@@ -102,13 +107,18 @@ export class GameSession implements GameSystem {
   private currentTarget():Vec3{const mission=this.missions.current;return mission?.markerId==='moto'?pos(this.bike):this.markerPosition(mission?.markerId??'miguel')}
   private advance(type:string,target:string){
     const current=this.missions.current;if(!current)return false;
+    const previousCount=this.missions.completed.length;
     if(!this.missions.dispatch({type,target}))return false;
     this.effects.sound('success');
     const line=missionDialogue[current.id]?.[0];
     if(line&&current.id!=='ch02.meet')this.feedback(line.speaker+': '+line.text,3);
-    this.save();this.emit();return true;
+    if(this.missions.completed.length>previousCount)this.save();this.emit();return true;
   }
-  private save(){writeSave({version:1,mission:this.missions.snapshot(),position:this.player.position(),scarf:this.scarf})}
+  private save(){
+    const p=this.player.position();
+    this.checkpoint={version:1,mission:this.missions.snapshot(),position:[p[0],this.world.spawn[1],p[2]],scarf:this.scarf};
+    writeSave(this.checkpoint);
+  }
   private action(action:'bark'|'sniff'|'jump'|'interact'){
     if(this.mode!=='playing')return;
     const mission=this.missions.current, dist=d(this.player.position(),this.currentTarget());
@@ -160,10 +170,10 @@ export class GameSession implements GameSystem {
     if(marker==='territory')hint=distance<3.4?'F · Latir duas vezes':'Encontre o Trovão';
     if(marker==='scent')hint=this.sniffTime>0?'Siga o rastro de cheiro':'Q · Ativar faro';
     if(marker==='miguel')hint=distance<2.75?'E · Falar com Miguel':'Encontre Miguel';
-    this.publish({mode:this.mode,title:m?.title??'Você encontrou Miguel!',chapter:m?.chapterId==='ch02'?'Capítulo 2 · Uma amizade improvável':'Capítulo 1 · O dono da rua',description:m?.description??'',step:this.missions.completed.length,total:verticalSliceMissions.length,distance,direction:angle,hint,toast:this.toastTime>0?this.toast:'',caption:this.caption,sniff:this.sniffTime>0,hasSave:!!readSave(),backend:this.runtime.backend,position:p,target,quality:this.quality});
+    this.publish({mode:this.mode,title:m?.title??'Você encontrou Miguel!',chapter:m?.chapterId==='ch02'?'Capítulo 2 · Uma amizade improvável':'Capítulo 1 · O dono da rua',description:m?.description??'',step:this.missions.completed.length,total:verticalSliceMissions.length,distance,direction:angle,hint,toast:this.toastTime>0?this.toast:'',caption:this.caption,sniff:this.sniffTime>0,hasSave:!!this.checkpoint,backend:this.runtime.backend,position:p,target,quality:this.quality});
   }
   dispose(){
-    if(this.disposed)return;this.disposed=true;this.cinema.stop();window.removeEventListener('keydown',this.onKeydown);
+    if(this.disposed)return;this.disposed=true;this.cinema.stop();window.removeEventListener('keydown',this.onKeydown);document.removeEventListener('visibilitychange',this.onVisibility);
     this.unsubs.forEach(u=>u());this.effects.dispose();this.dog.dispose();this.rival.dispose();this.world.dispose();this.props.dispose();
   }
 }

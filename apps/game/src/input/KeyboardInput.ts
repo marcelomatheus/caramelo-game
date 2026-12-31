@@ -38,11 +38,11 @@ export class KeyboardInput extends InputState {
   constructor(private canvas:HTMLCanvasElement){super()}
   private keyDown=(event:KeyboardEvent)=>{
     const target=event.target as HTMLElement|null;
-    if(target?.matches?.('input,textarea,select,[contenteditable=true]'))return;
+    if(target?.matches?.('input,textarea,select,[contenteditable=true]')||(event.code==='Space'&&target?.closest?.('button')))return;
     if(event.ctrlKey && event.code!=='ControlLeft' && event.code!=='ControlRight' && !['KeyW','KeyA','KeyS','KeyD'].includes(event.code))return;
     if(this.key(event.code,true))event.preventDefault();
   };
-  private keyUp=(event:KeyboardEvent)=>{if(this.key(event.code,false))event.preventDefault()};
+  private keyUp=(event:KeyboardEvent)=>{this.key(event.code,false)};
   private pointerDown=(event:PointerEvent)=>{if(event.button===0){this.dragging=true;this.canvas.setPointerCapture?.(event.pointerId)}};
   private pointerUp=()=>{this.dragging=false};
   private pointerMove=(event:PointerEvent)=>{
