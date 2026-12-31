@@ -24,6 +24,12 @@ describe('checkpoint persistence',()=>{
     expect(decodeSave(JSON.stringify({...checkpoint,mission:{...checkpoint.mission,checkpointId:'unknown'}}))).toBeNull();
     expect(decodeSave(JSON.stringify({...checkpoint,mission:{...checkpoint.mission,completedMissions:['ch01.bread']}}))).toBeNull();
   });
+  it('keeps existing saves compatible and validates reputation records',()=>{
+    const withReputation={...checkpoint,reputation:{trovao:-15,lourdes:0,miguel:25}};
+    expect(decodeSave(JSON.stringify(withReputation))).toEqual(withReputation);
+    expect(decodeSave(JSON.stringify({...checkpoint,reputation:{trovao:101}}))).toBeNull();
+    expect(decodeSave(JSON.stringify({...checkpoint,reputation:['invalid']}))).toBeNull();
+  });
   it('does not crash when private storage denies access',()=>{
     const broken:StoragePort={getItem:()=>{throw Error('denied')},setItem:()=>{throw Error('denied')},removeItem:()=>{throw Error('denied')}};
     expect(readSave(broken)).toBeNull();

@@ -10,6 +10,7 @@ import { PropFactory } from './props';
 import { Effects } from '../audio/effects';
 import { readSave, writeSave, clearSave, type PrototypeSave } from '../persistence/prototypeSave';
 import { CinematicPlayer, meetMiguel } from '../cinematics';
+import { NavigationGrid,NpcDirector } from '../ai';
 
 export type Mode='menu'|'playing'|'pause'|'cinematic'|'complete';
 export interface GameView {
@@ -23,6 +24,7 @@ const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 export class GameSession implements GameSystem {
   readonly missions=new MissionEngine(verticalSliceMissions);
   private readonly world:Village;
+  private readonly npcs:NpcDirector;
   private readonly dog:DogVisual;
   private readonly rival:DogVisual;
   private readonly props:PropFactory;
@@ -61,6 +63,13 @@ export class GameSession implements GameSystem {
     this.ball=this.props.ball();this.ball.setPosition(...this.markerPosition('scent'));
     this.miguel=this.props.human('Miguel','#4B7794','#B98251',true);this.miguel.setPosition(...this.markerPosition('miguel'));this.miguel.setEulerAngles(0,180,0);
     this.lourdes=this.props.human('Dona Lourdes','#C88265','#D8AB78');const b=this.markerPosition('bread');this.lourdes.setPosition(b[0]-.65,0,b[2]-1.7);
+    const nav=new NavigationGrid(this.world.bounds,this.world.colliders,{cellSize:.8,clearance:.4});
+    this.npcs=new NpcDirector(nav,[
+      {id:'trovao',kind:'dog',home:this.markerPosition('territory'),anchored:true,initialReputation:-15},
+      {id:'lourdes',kind:'human',home:pos(this.lourdes),anchored:true,patrol:[[-6.6,0,-11.8],[-6.5,0,-8.4],[-6.7,0,-6.8]],speed:.85},
+      {id:'miguel',kind:'human',home:this.markerPosition('miguel'),anchored:true,initialReputation:5},
+    ],(npcId,score)=>runtime.events.emit('reputation.changed',{npcId,score}));
+    this.syncNpcs();
     this.marker=this.props.group('Objetivo');this.props.mesh(this.marker,'halo','torus','#F5C459',[0,.055,0],[1.7,.12,1.7],[0,0,0],true,false);
     this.props.mesh(this.marker,'seta','cone','#F7CD6B',[0,1.8,0],[.31,.46,.31],[180,0,0],true,false);
     this.ring=this.props.mesh(app.root,'latido','torus','#E7B34E',[0,.04,0],[1,.09,1],[0,0,0],true,false);this.ring.enabled=false;
@@ -91,6 +100,10 @@ export class GameSession implements GameSystem {
     this.missions.reset();
     if(save&&!this.missions.restore(save.mission)){this.checkpoint=null;clearSave();save=null}
     this.scarf=!!save?.scarf;this.dog.setScarf(this.scarf);
+    this.npcs.reset(save?.reputation);
+    if(this.missions.completed.includes('ch01.bread'))this.npcs.stimulus({id:'lourdes',type:'release',position:this.markerPosition('bread')});
+    if(this.missions.completed.includes('ch01.territory'))this.npcs.stimulus({id:'trovao',type:'retreat',position:this.markerPosition('territory')});
+    this.syncNpcs();
     this.heldBread=this.missions.completed.includes('ch01.bread');this.hasBall=this.missions.completed.includes('ch01.scent');
     this.bread.enabled=!this.heldBread;this.ball.enabled=!this.hasBall;this.rivalBarks=0;this.bikeTime=0;this.chaseHold=0;this.sniffTime=0;
     const b=this.world.bounds, p=save?.position;
@@ -120,23 +133,35 @@ export class GameSession implements GameSystem {
   }
   private save(){
     const p=this.player.position();
-    this.checkpoint={version:1,mission:this.missions.snapshot(),position:[p[0],this.world.spawn[1],p[2]],scarf:this.scarf};
+    this.checkpoint={version:1,mission:this.missions.snapshot(),position:[p[0],this.world.spawn[1],p[2]],scarf:this.scarf,reputation:this.npcs.reputationSnapshot()};
     writeSave(this.checkpoint);
   }
   private action(action:'bark'|'sniff'|'jump'|'interact'){
     if(this.mode!=='playing')return;
     const mission=this.missions.current, dist=d(this.player.position(),this.currentTarget());
     if(action==='bark'){
-      this.effects.sound('bark');this.barkTime=.66;this.actionTime=.35;this.pose='bark';
-      if(mission?.markerId==='territory'&&dist<3.4){this.rivalBarks++;if(this.rivalBarks>=2){const old=pos(this.rival.entity);this.rival.entity.setPosition(old[0]-1.2,old[1],old[2]+.5);this.advance('territory.resolved','territory')}else this.feedback('Trovão hesitou. Mais um latido!',2)}
+      this.effects.sound('bark');
+      for(const id of ['trovao','lourdes','miguel'])this.npcs.stimulus({id,type:'bark',position:this.player.position()});
+      this.barkTime=.66;this.actionTime=.35;this.pose='bark';
+      if(mission?.markerId==='territory'&&dist<3.4){this.rivalBarks++;if(this.rivalBarks>=2){this.npcs.stimulus({id:'trovao',type:'retreat',position:this.player.position()});this.advance('territory.resolved','territory')}else this.feedback('Trovão hesitou. Mais um latido!',2)}
     }else if(action==='sniff'){
       this.sniffTime=this.sniffTime>0?0:9;this.effects.sound('sniff');this.pose=this.sniffTime?'sniff':'idle';this.actionTime=.7;
       if(mission?.markerId==='scent'&&dist<2.2){this.hasBall=true;this.ball.enabled=false;this.advance('scent.detected','scent')}
     }else if(action==='jump'){this.effects.sound('jump');this.actionTime=.55;this.pose='jump'}
     else if(action==='interact'){
-      if(mission?.markerId==='bread'&&dist<2.25){this.heldBread=true;this.bread.enabled=false;this.effects.sound('pick');this.advance('item.picked','bread')}
-      else if(mission?.markerId==='miguel'&&dist<2.75){this.mode='cinematic';this.cinema.play(meetMiguel(this.player.position(),pos(this.miguel)));this.emit()}
+      if(mission?.markerId==='bread'&&dist<2.25){this.heldBread=true;this.bread.enabled=false;this.effects.sound('pick');this.npcs.stimulus({id:'lourdes',type:'theft',position:this.player.position()});this.npcs.stimulus({id:'lourdes',type:'release',position:this.player.position()});this.advance('item.picked','bread')}
+      else if(mission?.markerId==='miguel'&&dist<2.75){this.npcs.stimulus({id:'miguel',type:'kindness',position:this.player.position()});this.mode='cinematic';this.cinema.play(meetMiguel(this.player.position(),pos(this.miguel)));this.emit()}
       else this.feedback('Chegue mais perto do objetivo.',1.5);
+    }
+  }
+  private syncNpcs(){
+    for(const [id,entity] of [['trovao',this.rival.entity],['lourdes',this.lourdes],['miguel',this.miguel]] as const){
+      const npc=this.npcs.get(id);if(!npc)continue;
+      entity.setPosition(...npc.position);entity.setEulerAngles(0,npc.yaw,0);
+      if(id!=='trovao'){
+        let leg=0;
+        for(const child of entity.children){if(child.name==='leg'){child.setLocalEulerAngles(npc.speed>.05?Math.sin(this.t*7+leg++*Math.PI)*21:0,0,0)}}
+      }
     }
   }
   fixedUpdate(dt:number){
@@ -144,20 +169,20 @@ export class GameSession implements GameSystem {
     this.t+=dt;this.toastTime=Math.max(0,this.toastTime-dt);this.actionTime=Math.max(0,this.actionTime-dt);this.sniffTime=Math.max(0,this.sniffTime-dt);this.barkTime=Math.max(0,this.barkTime-dt);
     if(this.mode!=='playing')return;
     const m=this.missions.current,p=this.player.position(),target=this.currentTarget();
+    this.npcs.update(dt,p);this.syncNpcs();
     if(m?.id==='ch01.wake'&&d(p,this.starting)>1.65)this.advance('zone.entered','spawn');
     if(m?.id==='ch01.chase'){
       this.bikeTime+=dt;const z=4-8*Math.sin(this.bikeTime*.20);this.bike.setPosition(.15,0,z);this.bike.setEulerAngles(0,Math.cos(this.bikeTime*.20)>0?180:0,0);
       if(d(p,pos(this.bike))<2.65&&this.player.speed>1){this.chaseHold+=dt;if(this.chaseHold>.35){this.advance('chase.finished','moto');this.feedback('Júnior: Ô Caramelo! De novo, rapaz?',3)}}else this.chaseHold=0;
     }
     if(m?.id==='ch01.scent'&&this.sniffTime>0&&d(p,target)<1.45){this.hasBall=true;this.ball.enabled=false;this.advance('scent.detected','scent')}
-    if(m?.id==='ch01.territory'){const rp=pos(this.rival.entity);this.rival.entity.setEulerAngles(0,Math.atan2(p[0]-rp[0],p[2]-rp[2])*pc.math.RAD_TO_DEG,0);}
   }
   renderUpdate(dt:number){
     if(this.disposed)return;
     this.cinema.update(dt);
     const p=this.player.position(),target=this.currentTarget();
     this.dog.update(dt,this.player.speed,this.mode==='complete'?'happy':this.actionTime>0?this.pose:this.sniffTime>0?'sniff':'idle');
-    this.rival.update(dt,0,this.rivalBarks>0?'bark':'idle');
+    const rivalState=this.npcs.get('trovao');this.rival.update(dt,rivalState?.speed??0,rivalState?.state==='react'?'bark':'idle');
     this.marker.enabled=this.mode==='playing'&&!this.missions.isFinished;
     this.marker.setPosition(target[0],.045+Math.sin(this.t*3)*.05,target[2]);this.marker.rotate(0,dt*32,0);
     this.ring.enabled=this.barkTime>0;this.ring.setPosition(p[0],.05,p[2]);const expand=1+4*(1-this.barkTime/.66);this.ring.setLocalScale(expand,.09,expand);

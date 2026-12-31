@@ -7,6 +7,7 @@ export interface PrototypeSave {
   mission: MissionSnapshot;
   position: Vec3;
   scarf: boolean;
+  reputation?: Record<string,number>;
 }
 export interface StoragePort {
   getItem(key: string): string | null;
@@ -32,7 +33,11 @@ export function decodeSave(raw: string | null, missions: readonly MissionDefinit
     const expected = ids.length ? missions[ids.length-1].checkpointId : null;
     if (s.mission.checkpointId !== expected) return null;
     if (s.scarf !== ids.includes('ch02.meet')) return null;
-    return {version: 1, mission: {version: 1, completedMissions: [...ids], checkpointId: expected}, position: [...s.position], scarf: s.scarf};
+
+    const reputation=s.reputation;
+    if(reputation!==undefined&&(!reputation||typeof reputation!=='object'||Array.isArray(reputation)||
+        Object.keys(reputation).length>64||Object.entries(reputation).some(([id,score])=>!/^[-a-zA-Z0-9_.]+$/.test(id)||!Number.isInteger(score)||score < -100||score > 100)))return null;
+    return {version: 1, mission: {version: 1, completedMissions: [...ids], checkpointId: expected}, position: [...s.position], scarf: s.scarf,...(reputation?{reputation:{...reputation}}:{})};
   } catch { return null; }
 }
 export function readSave(storage: StoragePort | undefined = browserStorage(), missions?: readonly MissionDefinition[]): PrototypeSave | null {
