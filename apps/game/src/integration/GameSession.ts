@@ -11,6 +11,8 @@ import { Effects } from '../audio/effects';
 import { readSave, writeSave, clearSave, type PrototypeSave } from '../persistence/prototypeSave';
 import { CinematicPlayer, meetMiguel } from '../cinematics';
 import { NavigationGrid,NpcDirector } from '../ai';
+import { meetPerformance } from '../cinematics/meetPerformance';
+import type { DogPose } from '../animation/rig-state';
 
 export type Mode='menu'|'playing'|'pause'|'cinematic'|'complete';
 export interface GameView {
@@ -34,6 +36,14 @@ export class GameSession implements GameSystem {
   private readonly bread:pc.Entity;
   private readonly ball:pc.Entity;
   private readonly miguel:pc.Entity;
+  private readonly cinemaSnack:pc.Entity;
+  private readonly cinemaArm:pc.Entity;
+  private readonly cinemaHand:pc.Entity;
+  private readonly armRest:pc.Vec3;
+  private readonly handRest:pc.Vec3;
+  private readonly cinemaFeet:{entity:pc.Entity;position:pc.Vec3;scale:pc.Vec3}[];
+  private cinemaDogPose:DogPose='idle';
+  private cinemaMiguelGround=0;
   private readonly lourdes:pc.Entity;
   private readonly marker:pc.Entity;
   private readonly ring:pc.Entity;
@@ -62,6 +72,12 @@ export class GameSession implements GameSystem {
     this.bread=this.props.bread();this.bread.setPosition(...this.markerPosition('bread'));
     this.ball=this.props.ball();this.ball.setPosition(...this.markerPosition('scent'));
     this.miguel=this.props.human('Miguel','#4B7794','#B98251',true);this.miguel.setPosition(...this.markerPosition('miguel'));this.miguel.setEulerAngles(0,180,0);
+    const arms=this.miguel.children.filter(child=>child.name==='arm') as pc.Entity[];
+    const hands=this.miguel.children.filter(child=>child.name==='hand') as pc.Entity[];
+    this.cinemaArm=arms[1];this.cinemaHand=hands[1];
+    this.armRest=this.cinemaArm.getLocalPosition().clone();this.handRest=this.cinemaHand.getLocalPosition().clone();
+    this.cinemaFeet=(this.miguel.children.filter(child=>child.name==='leg'||child.name==='shoe') as pc.Entity[]).map(entity=>({entity,position:entity.getLocalPosition().clone(),scale:entity.getLocalScale().clone()}));
+    this.cinemaSnack=this.props.bread();this.cinemaSnack.reparent(this.cinemaHand);this.cinemaSnack.setLocalScale(.85,.85,.85);this.cinemaSnack.setLocalPosition(0,-.015,.13);this.cinemaSnack.enabled=false;
     this.lourdes=this.props.human('Dona Lourdes','#C88265','#D8AB78');const b=this.markerPosition('bread');this.lourdes.setPosition(b[0]-.65,0,b[2]-1.7);
     const nav=new NavigationGrid(this.world.bounds,this.world.colliders,{cellSize:.8,clearance:.4});
     this.npcs=new NpcDirector(nav,[
@@ -77,7 +93,8 @@ export class GameSession implements GameSystem {
     this.cinema=new CinematicPlayer({
       setCamera:(p,target)=>{this.camera.setPosition(...p);this.camera.lookAt(...target)},
       setCaption:caption=>{this.caption=caption;this.emit()},
-      setControl:enabled=>{this.player.setEnabled(enabled);if(!enabled)this.mode='cinematic'},
+      setControl:enabled=>{this.player.setEnabled(enabled);if(!enabled)this.mode='cinematic';else this.resetMeetPerformance()},
+      onCue:cue=>{if(cue==='sfx.sniff')this.effects.sound('sniff')}, 
       onFinished:()=>{this.caption='';this.scarf=true;this.dog.setScarf(true);this.advance('interaction.completed','miguel');this.mode='complete';this.player.setEnabled(false);this.emit()},
     });
   }
@@ -150,9 +167,42 @@ export class GameSession implements GameSystem {
     }else if(action==='jump'){this.effects.sound('jump');this.actionTime=.55;this.pose='jump'}
     else if(action==='interact'){
       if(mission?.markerId==='bread'&&dist<2.25){this.heldBread=true;this.bread.enabled=false;this.effects.sound('pick');this.npcs.stimulus({id:'lourdes',type:'theft',position:this.player.position()});this.npcs.stimulus({id:'lourdes',type:'release',position:this.player.position()});this.advance('item.picked','bread')}
-      else if(mission?.markerId==='miguel'&&dist<2.75){this.npcs.stimulus({id:'miguel',type:'kindness',position:this.player.position()});this.mode='cinematic';this.cinema.play(meetMiguel(this.player.position(),pos(this.miguel)));this.emit()}
+      else if(mission?.markerId==='miguel'&&dist<2.75){this.npcs.stimulus({id:'miguel',type:'kindness',position:this.player.position()});this.playMeet()}
       else this.feedback('Chegue mais perto do objetivo.',1.5);
     }
+  }
+  private playMeet(){
+    const player=this.player.position(),miguel=pos(this.miguel);
+    const dx=miguel[0]-player[0],dz=miguel[2]-player[2];
+    if(Math.hypot(dx,dz)>.05){
+      this.dog.entity.setEulerAngles(0,Math.atan2(dx,dz)*pc.math.RAD_TO_DEG,0);
+      this.miguel.setEulerAngles(0,Math.atan2(-dx,-dz)*pc.math.RAD_TO_DEG,0);
+    }
+    this.cinemaMiguelGround=miguel[1];this.cinemaDogPose='idle';
+    this.mode='cinematic';this.cinema.play(meetMiguel(player,miguel));this.emit();
+  }
+  private resetMeetPerformance(){
+    this.cinemaArm.setLocalPosition(this.armRest);this.cinemaArm.setLocalEulerAngles(0,0,.12*70);
+    this.cinemaHand.setLocalPosition(this.handRest);
+    for(const foot of this.cinemaFeet){foot.entity.setLocalPosition(foot.position);foot.entity.setLocalScale(foot.scale)}
+    const p=this.miguel.getPosition();this.miguel.setPosition(p.x,this.cinemaMiguelGround,p.z);
+    this.cinemaSnack.enabled=false;this.cinemaDogPose='idle';this.dog.setScarf(this.scarf);
+  }
+  private updateMeetPerformance(){
+    if(!this.cinema.active)return;
+    const stage=meetPerformance(this.cinema.elapsed),p=this.miguel.getPosition();
+    const crouch=stage.kneel*.06,local=crouch/this.miguel.getLocalScale().y;
+    this.miguel.setPosition(p.x,this.cinemaMiguelGround-crouch,p.z);
+    for(const foot of this.cinemaFeet){
+      const isLeg=foot.entity.name==='leg';
+      foot.entity.setLocalPosition(foot.position.x,foot.position.y+local*(isLeg?.5:1),foot.position.z);
+      foot.entity.setLocalScale(foot.scale.x,foot.scale.y-(isLeg?local:0),foot.scale.z);
+    }
+    this.cinemaArm.setLocalPosition(this.armRest.x,this.armRest.y+.025*stage.offer,this.armRest.z+.11*stage.offer);
+    this.cinemaArm.setLocalEulerAngles(-stage.offer*58,0,(1-stage.offer)*.12*70);
+    this.cinemaHand.setLocalPosition(this.handRest.x-.035*stage.offer,this.handRest.y+.11*stage.offer,this.handRest.z+.23*stage.offer);
+    this.cinemaSnack.enabled=stage.snackVisible;this.cinemaDogPose=stage.dogPose;
+    this.dog.setScarf(this.scarf||stage.scarfVisible);
   }
   private syncNpcs(){
     for(const [id,entity] of [['trovao',this.rival.entity],['lourdes',this.lourdes],['miguel',this.miguel]] as const){
@@ -179,9 +229,9 @@ export class GameSession implements GameSystem {
   }
   renderUpdate(dt:number){
     if(this.disposed)return;
-    this.cinema.update(dt);
+    this.cinema.update(dt);if(this.mode==='cinematic')this.updateMeetPerformance();
     const p=this.player.position(),target=this.currentTarget();
-    this.dog.update(dt,this.player.speed,this.mode==='complete'?'happy':this.actionTime>0?this.pose:this.sniffTime>0?'sniff':'idle');
+    this.dog.update(dt,this.player.speed,this.mode==='complete'?'happy':this.mode==='cinematic'?this.cinemaDogPose:!this.player.isGrounded()?'jump':this.actionTime>0?this.pose:this.sniffTime>0?'sniff':'idle');
     const rivalState=this.npcs.get('trovao');this.rival.update(dt,rivalState?.speed??0,rivalState?.state==='react'?'bark':'idle');
     this.marker.enabled=this.mode==='playing'&&!this.missions.isFinished;
     this.marker.setPosition(target[0],.045+Math.sin(this.t*3)*.05,target[2]);this.marker.rotate(0,dt*32,0);

@@ -20,7 +20,7 @@
         {"time":4,"position":[-1.9,1.45,-2.4],"target":[0,0.8,0.35],"caption":"Miguel: Tô guardando metade pra mim, tá?","transition":"ease"},
         {"time":9,"position":[-1.4,0.85,-1.7],"target":[0,0.65,0],"caption":"[Caramelo fareja o lanche]","cue":"sfx.sniff","transition":"ease"},
         {"time":15,"position":[-2.2,1.15,-2.7],"target":[0,0.75,0.25],"caption":"Miguel: Você vem sempre aqui?","transition":"ease"},
-        {"time":20,"position":[-2.1,1.65,-3.1],"target":[0,0.85,0]}
+        {"time":20,"position":[-2.1,1.65,-3.1],"target":[0,0.85,0],"caption":"Miguel: Pronto. Agora você tem um amigo."}
       ]
     }
   ]
