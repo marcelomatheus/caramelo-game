@@ -1,4 +1,6 @@
 import * as pc from 'playcanvas';
+import {loadSkinnedDog,type SkinnedDog} from './skinned-rig';
+import type {DogPose} from './rig-state';
 
 const palette={coat:'#B96C35',face:'#D89449',cream:'#F2D8A9',ear:'#68402E',nose:'#352B28',iris:'#402C23',white:'#FFF6E1',scarf:'#467C9E',mouth:'#512E24',tongue:'#D87979'};
 function material(hex:string){
@@ -6,7 +8,7 @@ function material(hex:string){
 }
 export interface DogVisual {
   entity:pc.Entity;
-  update(dt:number,speed:number,pose?:'idle'|'sniff'|'bark'|'jump'|'happy'):void;
+  update(dt:number,speed:number,pose?:DogPose):void;
   setScarf(value:boolean):void;
   dispose():void;
 }
@@ -57,25 +59,55 @@ export function createCaramelo(app:pc.Application,name='Caramelo',variant:'hero'
   part(tail,'tail base',[0,.055,-.12],[.135,.13,.29],'coat',[28,0,0]);
   part(tail,'tail curve',[.016,.17,-.232],[.095,.24,.12],'coat',[-33,0,0]);
   part(tail,'tail tip',[.017,.27,-.225],[.071,.15,.09],'face',[15,0,0]);
-  const scarf=new pc.Entity('blue scarf');body.addChild(scarf);scarf.setLocalPosition(0,.59,.365);
-  part(scarf,'band',[0,0,0],[.32,.085,.305],'scarf',[16,0,0]);
-  part(scarf,'knot',[.14,-.04,.04],[.10,.095,.10],'scarf');
-  part(scarf,'hanging end',[.19,-.113,.036],[.11,.20,.045],'scarf',[6,0,25]);
-  scarf.enabled=false;
+  const makeScarf=(parent:pc.Entity)=>{
+    const scarf=new pc.Entity('blue scarf');parent.addChild(scarf);
+    part(scarf,'band',[0,0,0],[.32,.085,.305],'scarf',[16,0,0]);
+    part(scarf,'knot',[.14,-.04,.04],[.10,.095,.10],'scarf');
+    part(scarf,'hanging end',[.19,-.113,.036],[.11,.20,.045],'scarf',[6,0,25]);
+    scarf.enabled=false;
+    return scarf;
+  };
+  const scarf=makeScarf(body);scarf.setLocalPosition(0,.59,.365);
   app.root.addChild(root);
-  let t=0;
-  return {entity:root,setScarf(value){scarf.enabled=value},update(dt,speed,pose='idle'){
+  let t=0,disposed=false,hasScarf=false;
+  let rig:SkinnedDog|undefined,rigScarf:pc.Entity|undefined;
+  const loading=new AbortController();
+  if(variant==='hero'){
+    void loadSkinnedDog(app,loading.signal).then(loaded=>{
+      if(disposed){loaded.dispose();return}
+      // Anchor the scarf to the animated neck in rest pose. Controller root
+      // is unchanged: Y-up/+Z-forward, unit scale and ground-contact origin.
+      try{
+        root.addChild(loaded.entity);
+        const attachment=makeScarf(loaded.neck);
+        attachment.setLocalScale(.78,.78,.78);
+        attachment.setPosition(root.getWorldTransform().transformPoint(new pc.Vec3(0,.51,.25)));
+        attachment.setRotation(root.getRotation());
+        attachment.enabled=hasScarf;
+        rig=loaded;rigScarf=attachment;body.enabled=false;
+      }catch(error){loaded.dispose();throw error}
+    }).catch(error=>{
+      if(!loading.signal.aborted)console.warn('Usando Caramelo procedural: rig indisponível.',error);
+    });
+  }
+  return {entity:root,setScarf(value){hasScarf=value;scarf.enabled=value;if(rigScarf)rigScarf.enabled=value},update(dt,speed,pose='idle'){
+    if(disposed)return;
+    if(rig){rig.update(dt,speed,pose);return}
     t+=Math.max(0,dt);
     const normalized=Math.min(1,speed/5.2);
     const gait= Math.sin(t*(6+normalized*11));
     const stride=normalized*(18+normalized*27);
-    legs.forEach((p,i)=>{const sign=i===0||i===3?1:-1;p.setLocalEulerAngles(gait*stride*sign,0,0)});
-    body.setLocalPosition(0,normalized*.024*Math.abs(gait)+.008*Math.sin(t*2),0);
+    const jumping=pose==='jump',landing=pose==='land',carry=pose==='carry';
+    legs.forEach((p,i)=>{const sign=i===0||i===3?1:-1;p.setLocalEulerAngles(jumping?(i<2?-22:18):gait*stride*sign,0,0)});
+    body.setLocalPosition(0,normalized*.024*Math.abs(gait)+.008*Math.sin(t*2)-(landing?.025:0),0);
     const sniff=pose==='sniff', bark=pose==='bark', happy=pose==='happy';
-    head.setLocalEulerAngles(sniff?31:bark?-13:Math.sin(t*2)*2,Math.sin(t*1.25)*(sniff?12:2),0);
+    head.setLocalEulerAngles(sniff?31:bark?-13:carry?-5:jumping?-8:Math.sin(t*2)*2,Math.sin(t*1.25)*(sniff?12:2),0);
     earL.setLocalEulerAngles(0,0,Math.sin(t*5)*normalized*9);
     earR.setLocalEulerAngles(0,0,-Math.sin(t*5)*normalized*13);
     tail.setLocalEulerAngles(0,Math.sin(t*(happy?13:6))* (happy?48:21),0);
-    tongue.enabled=happy||bark;mouth.setLocalScale(.185,bark?.09:.045,.13);
-  },dispose(){root.destroy();Object.values(mats).forEach(m=>m.destroy())}};
+    tongue.enabled=happy||bark;mouth.setLocalScale(.185,bark?.09:carry?.065:.045,.13);
+  },dispose(){
+    if(disposed)return;disposed=true;loading.abort();
+    rig?.dispose();root.destroy();Object.values(mats).forEach(m=>m.destroy());
+  }};
 }

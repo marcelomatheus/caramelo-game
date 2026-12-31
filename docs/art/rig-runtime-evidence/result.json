@@ -1,0 +1,207 @@
+{
+  "browser": "158.0.8127.0",
+  "viewport": {
+    "width": 960,
+    "height": 540
+  },
+  "renderer": "WebGL2/SwiftShader requested",
+  "checks": [
+    {
+      "check": "native skin loaded",
+      "name": "CarameloRig",
+      "proceduralEnabled": false,
+      "base": "locomotion",
+      "expression": "idle",
+      "weight": 0,
+      "speed": 0,
+      "time": 0.1500999999999999,
+      "bone": [
+        0.8066755117541433,
+        -0.044934333780598516,
+        -0.007291794844482519,
+        0.5892387920969144
+      ],
+      "skinInstances": 3,
+      "scarf": false
+    },
+    {
+      "check": "running changes joint transform",
+      "first": {
+        "name": "CarameloRig",
+        "proceduralEnabled": false,
+        "base": "locomotion",
+        "expression": "idle",
+        "weight": 0,
+        "speed": 6.133333333333333,
+        "time": 3.682085007326972,
+        "bone": [
+          0.9258745237300051,
+          -0.041806310566569554,
+          -0.01801377535205264,
+          0.3750787951912416
+        ],
+        "skinInstances": 3,
+        "scarf": false
+      },
+      "next": {
+        "name": "CarameloRig",
+        "proceduralEnabled": false,
+        "base": "locomotion",
+        "expression": "idle",
+        "weight": 0,
+        "speed": 6.49999999999995,
+        "time": 3.8104381482437804,
+        "bone": [
+          0.930975281178718,
+          -0.04155308110085847,
+          -0.018590460055945574,
+          0.36223302179693795
+        ],
+        "skinInstances": 3,
+        "scarf": false
+      }
+    },
+    {
+      "check": "sniff while running",
+      "name": "CarameloRig",
+      "proceduralEnabled": false,
+      "base": "locomotion",
+      "expression": "sniff",
+      "weight": 0.5416666666666667,
+      "speed": 6.49999999999995,
+      "time": 4.34377148157711,
+      "bone": [
+        0.684044875710655,
+        -0.04550816014387675,
+        0.0011279840408903654,
+        0.7280180925130344
+      ],
+      "skinInstances": 3,
+      "scarf": false
+    },
+    {
+      "check": "bark overlay",
+      "name": "CarameloRig",
+      "proceduralEnabled": false,
+      "base": "locomotion",
+      "expression": "bark",
+      "weight": 0.5416666666666667,
+      "speed": 6.116666666666717,
+      "time": 4.388304814910445,
+      "bone": [
+        0.6607452742163913,
+        -0.04544994799120677,
+        0.00256260309602028,
+        0.7492285485041762
+      ],
+      "skinInstances": 3,
+      "scarf": false
+    },
+    {
+      "check": "bark terminates",
+      "name": "CarameloRig",
+      "proceduralEnabled": false,
+      "base": "locomotion",
+      "expression": "sniff",
+      "weight": 1,
+      "speed": 0,
+      "time": 5.580254880878365,
+      "bone": [
+        0.8066755117541433,
+        -0.044934333780598516,
+        -0.007291794844482519,
+        0.5892387920969144
+      ],
+      "skinInstances": 3,
+      "scarf": false
+    },
+    {
+      "check": "jump state",
+      "name": "CarameloRig",
+      "proceduralEnabled": false,
+      "base": "jump",
+      "expression": "idle",
+      "weight": 1,
+      "speed": 0,
+      "time": 0.13999999999999999,
+      "bone": [
+        0.7875282362719898,
+        -0.04514350738705122,
+        -0.00585908752624841,
+        0.6145949982781214
+      ],
+      "skinInstances": 3,
+      "scarf": false
+    },
+    {
+      "check": "landing state",
+      "name": "CarameloRig",
+      "proceduralEnabled": false,
+      "base": "land",
+      "expression": "idle",
+      "weight": 0,
+      "speed": 0,
+      "time": 0.18000000000000002,
+      "bone": [
+        0.8066755117541433,
+        -0.044934333780598516,
+        -0.007291794844482519,
+        0.5892387920969144
+      ],
+      "skinInstances": 3,
+      "scarf": false
+    },
+    {
+      "check": "locomotion restored",
+      "name": "CarameloRig",
+      "proceduralEnabled": false,
+      "base": "locomotion",
+      "expression": "sniff",
+      "weight": 0,
+      "speed": 0,
+      "time": 0.1,
+      "bone": [
+        0.8066755117541433,
+        -0.04493433378059851,
+        -0.0072917948444825185,
+        0.5892387920969144
+      ],
+      "skinInstances": 3,
+      "scarf": false
+    },
+    {
+      "check": "scarf on animated neck",
+      "name": "CarameloRig",
+      "proceduralEnabled": false,
+      "base": "locomotion",
+      "expression": "sniff",
+      "weight": 0,
+      "speed": 0,
+      "time": 0.1,
+      "bone": [
+        0.8066755117541433,
+        -0.04493433378059851,
+        -0.0072917948444825185,
+        0.5892387920969144
+      ],
+      "skinInstances": 3,
+      "scarf": true
+    },
+    {
+      "check": "pause freezes skin clock",
+      "time": 1.666499999999997
+    },
+    {
+      "check": "container released after disposal",
+      "disposed": true
+    },
+    {
+      "check": "intentional GLB 503 preserves playable fallback",
+      "fallbackErrors": []
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "No available adapters."
+  ]
+}
