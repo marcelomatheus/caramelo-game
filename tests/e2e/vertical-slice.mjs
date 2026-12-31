@@ -117,7 +117,15 @@ try{
  // Approach plaza from western side.
  await axis('z',-13);await axis('x',14);
  await page.keyboard.press('e');await waitMode('cinematic');await shot('07-cinematic');
- await page.getByRole('button',{name:'Pular cena'}).click();await waitMode('complete');await step(6);await shot('08-complete');
+ if(process.env.QA_NATURAL_CINEMA==='1'){
+   await page.getByText('Miguel: Tô guardando metade pra mim, tá?',{exact:true}).waitFor({timeout:30000});
+   await page.waitForTimeout(1000);await shot('07a-offer');
+   await page.getByText('[Caramelo fareja o lanche]',{exact:true}).waitFor({timeout:30000});
+   await page.getByText('Miguel: Pronto. Agora você tem um amigo.',{exact:true}).waitFor({timeout:45000});
+   await page.waitForFunction(()=>document.querySelector('main')?.dataset.mode==='complete',{},{timeout:45000});
+   checkpoint('natural cinema completed');
+ }else {await page.getByRole('button',{name:'Pular cena'}).click();await waitMode('complete')}
+ await step(6);await shot('08-complete');
  checkpoint('game complete',await state());
  const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('caramelo.prototype.save.v1')));
  assert.equal(save.mission.completedMissions.length,6);assert.equal(save.scarf,true);
