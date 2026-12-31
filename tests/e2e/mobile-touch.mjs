@@ -1,0 +1,35 @@
+import {pathToFileURL} from 'node:url';
+import path from 'node:path';
+const {chromium}=process.env.PLAYWRIGHT_MODULE?await import(pathToFileURL(path.resolve(process.env.PLAYWRIGHT_MODULE)).href):await import('playwright');
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await page.goto(process.env.QA_URL??'http://127.0.0.1:4186');
+ await page.getByRole('button',{name:'Configurações'}).tap();await page.getByLabel('Qualidade gráfica').selectOption('low');
+ await page.getByRole('button',{name:'Começar aventura'}).tap();
+ await page.getByRole('group',{name:'Joystick de movimento'}).waitFor();
+ const joystick=await page.getByRole('group',{name:'Joystick de movimento'}).boundingBox();
+ assert.ok(joystick);
+ await page.getByRole('button',{name:'Correr',exact:true}).tap();
+ assert.equal(await page.getByRole('button',{name:'Correr',exact:true}).getAttribute('aria-pressed'),'true');
+ const cdp=await page.context().newCDPSession(page);
+ const x=joystick.x+joystick.width/2,y=joystick.y+joystick.height/2;
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-40}]});
+ await page.waitForTimeout(1250);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await page.waitForFunction(()=>Number(document.querySelector('main')?.dataset.step)>=1,{},{timeout:20000});
+ await page.getByRole('button',{name:'Latir'}).tap();
+ await page.getByRole('button',{name:'Faro'}).tap();
+ await page.getByText('Faro ativo',{exact:true}).waitFor();
+ await page.screenshot({path:process.env.QA_SCREENSHOT??'mobile-touch-smoke.png'});
+ await page.getByRole('button',{name:'Pausar'}).tap();
+ await page.getByRole('dialog').waitFor();
+ assert.equal(await page.getByRole('group',{name:'Joystick de movimento'}).count(),0);
+ await page.getByRole('button',{name:'Continuar',exact:true}).tap();
+ assert.equal(await page.getByRole('button',{name:'Correr',exact:true}).getAttribute('aria-pressed'),'false');
+ assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({browser:browser.version(),viewport:'390x844',touch:true,step:await page.locator('main').getAttribute('data-step'),sniff:true,pausedControlsHidden:true,errors}));
+}finally{await browser.close()}

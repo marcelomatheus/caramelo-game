@@ -103,6 +103,10 @@ export class GameSession implements GameSystem {
   skip(){if(this.mode==='cinematic')this.cinema.skip()}
   setQuality(q:Quality){this.quality=q;this.runtime.setQuality(q);this.emit()}
   setVolume(v:number){this.effects.volume(v)}
+  touchMove(x:number,y:number){if(this.mode==='playing')this.player.input.setTouchMove(x,y)}
+  touchSprint(active:boolean){if(this.mode==='playing')this.player.input.setTouchSprint(active)}
+  touchAction(action:'jump'|'bark'|'sniff'|'interact'){if(this.mode==='playing')this.player.input.touchAction(action)}
+  clearTouch(){this.player.input.clearTouch()}
   private feedback(text:string,seconds=2.5){this.toast=text;this.toastTime=seconds;this.emit()}
   private currentTarget():Vec3{const mission=this.missions.current;return mission?.markerId==='moto'?pos(this.bike):this.markerPosition(mission?.markerId??'miguel')}
   private advance(type:string,target:string){
