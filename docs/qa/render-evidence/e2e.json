@@ -1,0 +1,146 @@
+{
+  "browser": "158.0.8127.0",
+  "viewport": {
+    "width": 960,
+    "height": 540
+  },
+  "checkpoints": [
+    {
+      "name": "menu",
+      "mode": "menu",
+      "step": 0,
+      "x": 0,
+      "z": 12,
+      "tx": 0,
+      "tz": 12
+    },
+    {
+      "name": "low quality selected"
+    },
+    {
+      "name": "step 1",
+      "mode": "playing",
+      "step": 1,
+      "x": 0,
+      "z": 9.754999999999976,
+      "tx": 0.15000000596046448,
+      "tz": 3.7333827018737793
+    },
+    {
+      "name": "software renderer frame samples",
+      "frames": 30,
+      "fps": 11.430313190580815,
+      "p50Ms": 66.70000000000073,
+      "p95Ms": 149.89999999999964,
+      "devicePixelRatio": 1,
+      "transferBytes": 2505228
+    },
+    {
+      "name": "pause/resume state frozen"
+    },
+    {
+      "name": "step 2",
+      "mode": "playing",
+      "step": 2,
+      "x": 0,
+      "z": -4.133611111111145,
+      "tx": -5.9,
+      "tz": -9
+    },
+    {
+      "name": "waypoint 0,-9",
+      "mode": "playing",
+      "step": 2,
+      "x": 0,
+      "z": -8.788888888888923,
+      "tx": -5.9,
+      "tz": -9
+    },
+    {
+      "name": "step 3",
+      "mode": "playing",
+      "step": 3,
+      "x": -5.664166666666662,
+      "z": -8.7891666666667,
+      "tx": -20,
+      "tz": 9
+    },
+    {
+      "name": "save restored after reload",
+      "mode": "playing",
+      "step": 3,
+      "x": -5.664166666666662,
+      "z": -8.7891666666667,
+      "tx": -20,
+      "tz": 9
+    },
+    {
+      "name": "step 4",
+      "mode": "playing",
+      "step": 4,
+      "x": -19.563888888888826,
+      "z": 8.297222222222192,
+      "tx": 8.5,
+      "tz": 8
+    },
+    {
+      "name": "step 5",
+      "mode": "playing",
+      "step": 5,
+      "x": 8.017500000000059,
+      "z": 7.2619444444444134,
+      "tx": 14,
+      "tz": -13
+    },
+    {
+      "name": "step 6",
+      "mode": "complete",
+      "step": 6,
+      "x": 13.432777777777844,
+      "z": -12.62777777777783,
+      "tx": 14,
+      "tz": -13
+    },
+    {
+      "name": "game complete",
+      "mode": "complete",
+      "step": 6,
+      "x": 13.432777777777844,
+      "z": -12.62777777777783,
+      "tx": 14,
+      "tz": -13
+    },
+    {
+      "name": "completion save",
+      "version": 1,
+      "mission": {
+        "version": 1,
+        "completedMissions": [
+          "ch01.wake",
+          "ch01.chase",
+          "ch01.bread",
+          "ch01.territory",
+          "ch01.scent",
+          "ch02.meet"
+        ],
+        "checkpointId": "cp.ch02.meet"
+      },
+      "position": [
+        13.432777777777844,
+        0,
+        -12.62777777777783
+      ],
+      "scarf": true
+    }
+  ],
+  "errors": [],
+  "perf": {
+    "frames": 30,
+    "fps": 11.430313190580815,
+    "p50Ms": 66.70000000000073,
+    "p95Ms": 149.89999999999964,
+    "devicePixelRatio": 1,
+    "transferBytes": 2505228
+  },
+  "fail": null
+}

@@ -1,0 +1,41 @@
+{
+  "renderer": "Chromium headless / SwiftShader forced",
+  "browser": "158.0.8127.0",
+  "viewport": {
+    "width": 960,
+    "height": 540
+  },
+  "deviceScaleFactor": 1,
+  "source": "http://127.0.0.1:4311",
+  "profiles": {
+    "low": {
+      "frames": 111,
+      "fps": 21.9090478446234,
+      "p50Ms": 50,
+      "p95Ms": 66.69999999999982,
+      "p50Draws": 138,
+      "p95Draws": 138,
+      "p50Triangles": 58470,
+      "canvas": [
+        720,
+        405
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "medium": {
+      "frames": 50,
+      "fps": 9.836517086030181,
+      "p50Ms": 100,
+      "p95Ms": 133.3000000000011,
+      "p50Draws": 298,
+      "p95Draws": 298,
+      "p50Triangles": 124482,
+      "canvas": [
+        960,
+        540
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+  },
+  "errors": []
+}
