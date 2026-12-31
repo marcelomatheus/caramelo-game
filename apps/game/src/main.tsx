@@ -84,6 +84,7 @@ function App(){
           <div className="compass"><span className="direction" style={{transform:`rotate(${view.direction}rad)`}}>↑</span><div><b>{Math.ceil(view.distance)} m</b><small>Objetivo</small></div></div>
         </div>
       </div>
+      {view.carrying && <div className="carrying-label" role="status">Na boca: {view.carrying}</div>}
       {view.sniff && <div className="scent-label"><Paw size={18}/> Faro ativo</div>}
       {view.toast && <div className="toast" role="status">{view.toast}</div>}
       <div className="hint"><span className="hint-icon">✦</span>{touch?view.hint.replace('W A S D','Joystick').replace('SHIFT ·','Correr ·').replace('F ·','Latir ·').replace('E ·','Interagir ·').replace('Q ·','Faro ·'):view.hint}</div>

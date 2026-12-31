@@ -42,5 +42,7 @@ export class PropFactory{
   }
   bread(){const e=this.group('Pão da padaria');this.mesh(e,'pão','sphere','#D8933C',[0,.17,0],[.48,.30,.25]);for(const x of [-.13,0,.13])this.mesh(e,'corte','box','#F4D9A3',[x,.30,0],[.045,.024,.13],[0,35,0]);return e}
   ball(){const e=this.group('Bolinha vermelha');this.mesh(e,'bola','sphere','#C84942',[0,.13,0],[.27,.27,.27]);this.mesh(e,'stripe','torus','#F4C995',[0,.13,0],[.26,.26,.26],[90,0,0],false,false);return e}
+  stick(){const e=this.group('Graveto');this.mesh(e,'madeira','cylinder','#94623F',[0,.07,0],[.09,.52,.09],[0,0,90]);this.mesh(e,'ramo','cylinder','#94623F',[.12,.075,.06],[.055,.18,.055],[55,0,25]);return e}
+  trash(){const e=this.group('Embalagem amassada');this.mesh(e,'papel','box','#D9CDB4',[0,.09,0],[.22,.17,.18],[8,28,14]);this.mesh(e,'rótulo','box','#4B7899',[0,.105,.095],[.15,.09,.015],[8,28,14]);return e}
   dispose(){this.materials.forEach(m=>m.destroy());this.materials.clear()}
 }
