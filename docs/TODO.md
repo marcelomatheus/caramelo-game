@@ -1,5 +1,12 @@
 # TODO — backlog de implementação
-Status inicial: 31 issues abertas, nenhuma implementação iniciada. IDs CAR-NNN são independentes da numeração GitHub. Atualize pela definição de Done. Consulte a issue para task template, escopo e aceite.
+Status de execução: 30/12/2026 — pré-alpha jogável integrada. IDs CAR-NNN são independentes da numeração GitHub. Consulte a issue para task template, escopo e aceite. As caixas de aceite que continuam abertas exigem validação integral; PRs mesclados não implicam que o jogo completo ou o gate de performance foram aprovados.
+
+### Checkpoint
+- Integrados ao repositório: CAR-001 (#32), CAR-003 (#33), CAR-004 (#34), CAR-002 (#35), CAR-005 (#36), CAR-008 e CAR-015 (#37). Consulte os PRs para evidências e limitações.
+- Parcial no protótipo: CAR-006 controller/câmera; CAR-007 pipeline GLB; CAR-009 modelo procedural; CAR-010 movimentos/ações; CAR-011 NPCs simples; CAR-012–014 interações de missão; CAR-016 timeline; UI, áudio de efeitos e save local; CAR-019 integração e CAR-020 teste end-to-end.
+- **Gate de performance aberto:** Chromium headless/SwiftShader, qualidade baixa, 960×540: 4,18 FPS medidos em amostra de 11 frames. Não é benchmark de GPU real. Não aprovar vertical slice final até otimizar e medir em hardware-alvo.
+- Próxima onda: perfil de frame, redução de draw calls e custo de sombras, LOD, rig skinned, animações, testes cross-browser/hardware; depois expansão da campanha.
+- [Relatório e evidências](qa/PROTOTYPE.md).
 
 ## M0
 
